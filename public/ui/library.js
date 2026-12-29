@@ -5,6 +5,7 @@ import { toggleSort } from './actions.js';
 import { groupPicked } from './carousels.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
 import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, warningText } from './parts.js';
+import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
 import { find, go, isGroup, render, ui } from './state.js';
 
 function libraryItems() {
@@ -21,14 +22,10 @@ function folderName(folder) {
 
 /** The parts of an item that every layout arranges in its own way. */
 function parts(item) {
-  const pick = h('input', { type: 'checkbox', 'aria-label': `Select ${item.name}`, 'data-key': `pick-${item.id}`,
-    onchange: () => { if (!ui.picked.delete(item.id)) ui.picked.add(item.id); render(); } });
-  pick.checked = ui.picked.has(item.id);
-  const order = ui.picked.size > 1 && pick.checked && [...ui.picked].indexOf(item.id) + 1;
   const warnings = warningText(item, KEYS);
   return {
-    props: { class: `tile${pick.checked || item.id === ui.selected ? ' selected' : ''}`, 'data-id': item.id },
-    pick: h('label', { class: 'pick' }, pick, order && h('span', { class: 'order' }, String(order))),
+    props: { class: `tile${ui.picked.has(item.id) ? ' picked' : ''}${item.id === ui.selected ? ' selected' : ''}`, 'data-id': item.id, 'data-pick': item.id },
+    pick: pickCircle(item.id, item.name, true),
     chips: KEYS.map((p) => iconChip(p, Boolean(item.sorted[p]), `${item.name} on ${PLATFORMS[p]}`, `sort-${item.id}-${p}`, () => toggleSort([item.id], p))),
     warnings,
     warning: warnings.length > 0 && h('p', { class: 'warning' }, warnIcon(), h('span', {}, warnings.map((text) => h('span', {}, text)))),
@@ -36,7 +33,6 @@ function parts(item) {
   };
 }
 
-/** A picture with its platforms under it. The name shows when you point at it. */
 /**
  * Puts the pictures in rows that fill the width. Each row has one height, as near as it gets to about half the window
  * times the chosen size. The last row isn't stretched.
@@ -71,11 +67,12 @@ export function fillRows() {
 }
 window.addEventListener('resize', fillRows);
 
+/** A picture with its platforms under it. The name shows when you point at it. */
 function picture(item) {
   const { props, pick, chips, warnings, warning, kind } = parts(item);
   const el = h('article', props, h('div', { class: 'frame' }, thumb(item, 'large', true),
     about(item, nameButton(item, 'tile'), h('div', { class: 'meta', title: item.folder }, `${fmtDay(item.created)} · ${kind}`), warning)),
-  pick, flag(warnings), h('div', { class: 'chips' }, chips));
+  pick, flag(warnings), h('div', { class: 'chips', inert: Boolean(ui.picking) }, chips));
   // Very long shapes would leave no room for the buttons, or fill a whole row, so those are cropped a little.
   const shape = (ratio) => el.style.setProperty('--ratio', Math.min(2.4, Math.max(0.5, ratio || 1)));
   const img = el.querySelector('img');
@@ -95,7 +92,7 @@ function row(item) {
   const { props, pick, chips, warning, kind } = parts(item);
   return h('tr', props, h('td', { class: 'pick-cell' }, pick), h('td', { class: 'thumb-cell' }, thumb(item, 'row')),
     h('td', { class: 'name-cell' }, nameButton(item, 'tile'), warning), h('td', { class: 'meta', title: item.folder }, kind),
-    h('td', { class: 'meta' }, fmtDay(item.created)), chips.map((c) => h('td', { class: 'chip-cell' }, c)));
+    h('td', { class: 'meta' }, fmtDay(item.created)), chips.map((c) => h('td', { class: 'chip-cell', inert: Boolean(ui.picking) }, c)));
 }
 
 function folderSections(items) {
@@ -117,27 +114,26 @@ const LOOKS = {
 export function libraryPage() {
   const items = libraryItems();
   const count = (test) => ui.state.media.filter(test).length;
-  const selectAll = button('Select all', () => {
-    // File name order, so slide-1, slide-2, slide-10 are numbered the way they read.
-    [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).forEach((m) => ui.picked.add(m.id));
-    render();
-  });
-  const ids = [...ui.picked];
-  const carousels = ids.filter((id) => isGroup(find(id))).length;
+  keepPicked(items.map((m) => m.id));
+  const picked = [...ui.picked].map(find);
+  const carousels = picked.filter(isGroup).length;
   const groupLabel = carousels > 1 ? 'Merge carousels' : carousels ? 'Add to carousel' : 'Make carousel';
-  const toolbar = ids.length
-    ? h('div', { class: 'toolbar selecting' }, h('strong', {}, `${ids.length} selected`), h('span', {}, 'Sort to'),
-      h('div', { class: 'chips' }, KEYS.map((p) => chip(p, ids.every((id) => find(id).sorted[p]), `Sort selected to ${PLATFORMS[p]}`, `bulk-${p}`, () => toggleSort(ids, p)))),
-      ids.length > 1 && button(groupLabel, groupPicked, true),
-      h('div', { class: 'end chips' }, selectAll, button('Clear selection', () => { ui.picked.clear(); render(); })))
-    : h('div', { class: 'toolbar' }, filterBar('Show', [
-      ['all', 'All', ui.state.media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
-      ...KEYS.map((p) => [p, PLATFORMS[p], count((m) => m.sorted[p])]),
-    ], ui.libraryFilter, (key) => { ui.libraryFilter = key; ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }),
-    h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library'), selectAll));
+  const bulk = (p) => {
+    const on = picked.filter((m) => m.sorted[p]).length;
+    return chip(p, on === picked.length || (on > 0 && 'mixed'), `Selected items on ${PLATFORMS[p]}`, `bulk-${p}`, () => toggleSort([...ui.picked], p));
+  };
+  const toolbar = h('div', { class: 'toolbar' }, filterBar('Show', [
+    ['all', 'All', ui.state.media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
+    ...KEYS.map((p) => [p, PLATFORMS[p], count((m) => m.sorted[p])]),
+  ], ui.libraryFilter, (key) => { ui.libraryFilter = key; ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }),
+  h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library'), pickButton()));
+  const bar = pickBar('Click items to select them. Shift-click selects everything in between.', [
+    h('span', {}, 'Sort to'), h('div', { class: 'chips' }, KEYS.map(bulk)), picked.length > 1 && button(groupLabel, groupPicked, true),
+  // File name order, so slide-1, slide-2, slide-10 are numbered the way they read.
+  ], [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((m) => m.id));
   return [toolbar, h('div', { class: 'scroll' }, items.length
     ? LOOKS[ui.layout.library](items)
     : ui.libraryFilter === 'unsorted'
       ? empty('Everything is sorted', 'Drag each item onto a day in the timeline next.', button('Open timeline', () => go('timeline'), true))
-      : empty(`Nothing sorted to ${PLATFORMS[ui.libraryFilter]} yet`, `Switch on ${PLATFORMS[ui.libraryFilter]} for any item to see it here. An item can be on several platforms at once.`))];
+      : empty(`Nothing sorted to ${PLATFORMS[ui.libraryFilter]} yet`, `Switch on ${PLATFORMS[ui.libraryFilter]} for any item to see it here. An item can be on several platforms at once.`)), bar];
 }

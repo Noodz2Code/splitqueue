@@ -38,6 +38,7 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     const open = media.flatMap((m) => platformsOf(m).map((p) => m.sorted[p])).filter((e) => e.date && !e.posted);
     return {
       id: project.id, name: project.name, folders: folders.length, items: media.length,
+      sorted: media.filter((m) => m.kind !== 'carousel' && platformsOf(m).length).length, carousels: media.filter((m) => m.kind === 'carousel').length,
       account: meta.status(project.id).facebook,
       late: open.filter((e) => isLate(e, today)).length,
       next: open.map((e) => e.date).filter((d) => d >= today).sort()[0] || null,

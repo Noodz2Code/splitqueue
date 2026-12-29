@@ -1,7 +1,7 @@
 // Pieces that several screens use.
 import { carouselWarnings, PLATFORMS } from '../../core/platforms.js';
 import { setPosted } from './actions.js';
-import { brandIcon, checkIcon, fmtFull, h, playIcon, stackIcon, warnIcon } from './dom.js';
+import { brandIcon, checkIcon, fmtFull, h, minusIcon, playIcon, plusIcon, stackIcon, warnIcon } from './dom.js';
 import { isGroup, LAYOUTS, render, select, ui } from './state.js';
 
 export const warningText = (item, platforms) => platforms.flatMap((p) => carouselWarnings(item, p));
@@ -34,17 +34,19 @@ export const nameButton = (item, slot) => h('button', {
   'data-key': `name-${slot}-${item.id}`, onclick: () => select(item.id),
 }, item.name.split(/(?<=[-_])|(?=\.[^.]+$)/).flatMap((part) => [part, h('wbr')])); // file names have no spaces to break at
 
+/** Switches a platform on or off. on can be 'mixed', for several items that aren't all on it. */
 export const chip = (platform, on, label, key, onclick) => h('button', {
-  type: 'button', class: 'chip', 'aria-pressed': String(on), 'aria-label': label, 'data-key': key, onclick,
-}, on && checkIcon(), PLATFORMS[platform]);
+  type: 'button', class: `chip ${platform}`, 'aria-pressed': String(on), 'aria-label': label, 'data-key': key, onclick,
+}, on === 'mixed' ? minusIcon() : on ? checkIcon() : plusIcon(), PLATFORMS[platform]);
 
 /** The strip over a picture that says what it is. The whole strip opens the item, like the picture under it. */
 export const about = (item, ...lines) => h('div', { class: 'about', onclick: (e) => { if (!e.target.closest('button')) select(item.id); } }, lines);
 
 /** The same switch as a small icon. */
 export const iconChip = (platform, on, label, key, onclick) => h('button', {
-  type: 'button', class: 'chip icon', 'aria-pressed': String(on), 'aria-label': label, title: PLATFORMS[platform], 'data-key': key, onclick,
-}, brandIcon(platform));
+  type: 'button', class: `chip icon ${platform}`, 'aria-pressed': String(on), 'aria-label': label, 'data-key': key, onclick,
+  title: on ? `On ${PLATFORMS[platform]}. Click to take it off.` : `Add to ${PLATFORMS[platform]}`,
+}, on && checkIcon(), brandIcon(platform));
 
 /** The platforms as small icons that only inform. */
 export const brands = (platforms) => h('span', { class: 'brands' }, platforms.map((p) => h('span', { role: 'img', 'aria-label': PLATFORMS[p], title: PLATFORMS[p] }, brandIcon(p))));
@@ -53,7 +55,7 @@ export function postedBox(item, platform, slot) {
   const { date, posted } = item.sorted[platform] || {};
   const box = h('input', {
     type: 'checkbox', disabled: !date && !posted, 'aria-label': `${item.name} posted on ${PLATFORMS[platform]}`,
-    'data-key': `posted-${slot}-${item.id}-${platform}`, onchange: (e) => setPosted(item, platform, e.target.checked),
+    'data-key': `posted-${slot}-${item.id}-${platform}`, onchange: (e) => setPosted([{ item, platforms: [platform] }], e.target.checked),
   });
   box.checked = Boolean(posted);
   return h('label', { class: 'mark', title: posted ? `Marked posted ${fmtFull(posted)}` : !date ? 'Give it a date first' : null }, box, h('span', {}, 'Posted'));

@@ -18,7 +18,9 @@ export const ui = {
   libraryFilter: 'all',  // all | unsorted | a platform
   postedFilter: 'all',   // all | todo | posted
   justSorted: new Set(), // stay visible under "Not sorted" until the filter changes, so more platforms can be added
-  picked: new Set(),     // ids ticked in the library
+  picking: null,         // while selecting several items: button | circle, whichever started it, see picking.js
+  picked: new Set(),     // what's selected: item ids in the library, card keys in the timeline
+  moveDate: null,        // the day chosen for moving selected cards
   selected: null,        // id open in the pop-up
   slideIndex: 0,         // slide shown in the pop-up when a carousel is open
   loginsBefore: null,    // while a login is open in a private window: how many had finished when it started
