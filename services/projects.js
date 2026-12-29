@@ -2,24 +2,27 @@
 import crypto from 'node:crypto';
 import { dayKey } from '../core/days.js';
 import { UserError } from '../core/errors.js';
-import { ALL, HOME, isLate, newProject, openPosts, platformsOf, projectName } from '../core/plan.js';
+import { ALL, HOME, isLate, newProject, openPosts, plannedFiles, platformsOf, projectName } from '../core/plan.js';
 import { createLibrary, newestFirst } from './library.js';
 import { createPlanning } from './planning.js';
 import { createPublishing } from './publishing.js';
+import { createVideos } from './videos.js';
 
 const UPCOMING = 6; // posts of each project that the start page can show
 
-export function createProjects({ store: { plan: saved, save, backup }, mediaCache, publishers, env }) {
-  const opened = new Map(); // project id -> { project, library, planning, publishing }
+export function createProjects({ store: { plan: saved, save, backup }, mediaCache, videoMaker, publishers, env }) {
+  const opened = new Map(); // project id -> { project, library, planning, publishing, videos }
   function open(project) {
     if (!opened.has(project.id)) {
       const store = { plan: project, save };
       const library = createLibrary(store);
       const publishing = createPublishing({ store, library, mediaCache, publishers });
-      opened.set(project.id, { project, library, publishing, planning: createPlanning({ store, library, publishing }) });
+      const videos = createVideos({ store, library, mediaCache, videoMaker, isPlanned });
+      opened.set(project.id, { project, library, publishing, videos, planning: createPlanning({ store, library, publishing }) });
     }
     return opened.get(project.id);
   }
+  const isPlanned = (file) => saved.projects.some((p) => plannedFiles(p).has(file));
   const all = () => saved.projects.map(open);
   const find = (id) => all().find((p) => p.project.id === id);
 
@@ -94,6 +97,7 @@ export function createProjects({ store: { plan: saved, save, backup }, mediaCach
   function remove(id) {
     if (get(id).publishing.isBusy()) throw new UserError('Something in this workspace is being published. Wait until that’s finished.');
     if (saved.projects.length === 1) throw new UserError('This is your only workspace, so it can’t be deleted.');
+    get(id).videos.cancel();
     backup(true); // so the plan can still be brought back
     saved.projects = saved.projects.filter((p) => p.id !== id);
     opened.delete(id);

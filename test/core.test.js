@@ -9,6 +9,7 @@ import { check, filesToMeasure } from '../core/publishing.js';
 import { dueReminder, failedReminder, newReminder, scheduledWork, shouldRemind } from '../core/schedule.js';
 import { byPlatformAndDay, datedPosts, daysAround, latePosts, waitingItems } from '../core/timeline.js';
 import { openPlan } from '../core/upgrade.js';
+import { fitted, lengthName, numbered, totalSeconds, videoFolder, videoName, videoProblems } from '../core/video.js';
 
 const at = '2026-03-10T09:30:00.000Z';
 const slides = (images, videos = 0) => [...Array(images).fill({ kind: 'image' }), ...Array(videos).fill({ kind: 'video' })];
@@ -243,4 +244,36 @@ test('a failed post is overdue on any day, and has its own place among what’s 
   const say = failedReminder([{ name: 'a.jpg', platform: 'facebook', reason: 'No.' }]);
   assert.deepEqual(say, { title: 'A post didn’t go out as planned', lines: ['a.jpg (Facebook): No.'] });
   assert.equal(failedReminder(Array(9).fill({ name: 'a', platform: 'tiktok', reason: 'x', project: 'Shop' })).lines.at(-1), 'and 4 more');
+});
+
+// ---------- videos made of images
+
+test('videos: length and limits', () => {
+  const images = (n) => Array(n).fill({ kind: 'image', name: 'a.png' });
+  const says = (n, seconds, transition = 'none') => videoProblems(images(n), { seconds, transition }).join();
+  assert.equal(totalSeconds(5, 3), 15);
+  assert.equal(totalSeconds(3, 1.5), 4.5);
+  assert.deepEqual([1, 15, 59.5, 60, 125].map(lengthName), ['1 second', '15 seconds', '59.5 seconds', '1 min', '2 min 5 s']);
+  assert.deepEqual([says(1, 3), says(3, 1, 'crossfade'), says(200, 3)], ['', '', '']);
+  assert.match(says(1, 2.9), /at least 3 seconds/);
+  assert.match(says(201, 3), /up to 10 minutes/);
+  for (const wrong of [0.5, 61, NaN, '3', null]) assert.match(says(3, wrong), /for 1 to 60 seconds/);
+  const clip = { kind: 'video', name: 'v.mp4' };
+  assert.deepEqual(videoProblems([{ slides: [...images(3), clip], missing: 1 }], { seconds: 3, transition: 'none' }), ['Only images can be used. Take out v.mp4 first.', 'Some of this carousel’s files can’t be found right now.']);
+});
+
+test('videos: an image always fits, whole and in its own shape', () => {
+  const size = (width, height) => Object.values(fitted({ width, height })).join('x');
+  assert.deepEqual([size(1080, 1920), size(1080, 2160), size(1600, 800), size(108, 192), size(9000, 10)], ['1080x1920', '960x1920', '1080x540', '1080x1920', '1080x1']);
+});
+
+test('videos: name and place', () => {
+  const image = { name: 'My shot.final.png', path: '/p/drove/in/My shot.final.png' };
+  const set = { name: ' ..a/b: c?', slides: [image] };
+  assert.deepEqual([videoName([image]), videoName([image, set]), videoName([set]), videoName([{ ...set, name: '...' }])], ['My shot.final', 'My shot.final', 'a b c', 'Video']);
+  assert.ok(Buffer.byteLength(numbered(videoName([{ ...set, name: '🚗'.repeat(120) }]), 100)) <= 255);
+  assert.deepEqual([numbered('a', 1), numbered('a', 2)], ['a.mp4', 'a 2.mp4']);
+  const folders = [{ path: '/p' }, { path: '/p/drove' }, { path: '/p/dro' }];
+  assert.equal(videoFolder(folders, image.path), '/p/drove/splitqueue videos');
+  assert.equal(videoFolder([{ path: '/' }], '/a.png'), '/splitqueue videos');
 });
