@@ -11,7 +11,16 @@ function pasteFolder(error) { openFolders(); addError(error); $('path').focus();
 
 async function addFolder(path) {
   const before = new Set(ui.state.media.map((m) => m.id));
-  const next = await api('POST', '/api/folders', { path });
+  const add = $('add-form').querySelector('button');
+  add.disabled = true; // a big folder takes a while
+  add.textContent = 'Reading…';
+  notice('Reading the folder…', true);
+  let next;
+  try { next = await api('POST', '/api/folders', { path }); } finally {
+    notice('');
+    add.disabled = false;
+    add.textContent = 'Add';
+  }
   $('folders').close();
   ui.libraryFilter.clear(); // so the new files show
   ui.typeFilter.library.clear();

@@ -26,6 +26,8 @@
   --error-soft: oklch(0.31 0.065 22);
   --shade: 0 12px 40px rgb(0 0 0 / 0.55);
   --veil: rgb(0 0 0 / 0.65);
+  --instagram-ink: oklch(0.74 0.16 355);
+  --facebook-ink: oklch(0.72 0.14 256);
   --tiktok: oklch(0.95 0 0);
   --on-tiktok: oklch(0.2 0 0);
 }
@@ -48,6 +50,8 @@
   --error-soft: oklch(0.94 0.03 22);
   --shade: 0 12px 36px rgb(20 20 30 / 0.2);
   --veil: rgb(30 30 36 / 0.5);
+  --instagram-ink: oklch(0.55 0.2 350);
+  --facebook-ink: oklch(0.54 0.21 260);
   --tiktok: oklch(0.2 0 0);
   --on-tiktok: white;
 }
@@ -71,7 +75,7 @@
   --color-late-soft: var(--late-soft);
   --color-error: var(--error);
   --color-error-soft: var(--error-soft);
-  --color-over: rgb(12 12 14 / 0.78);
+  --color-over: rgb(12 12 14 / 0.84);
   --color-white: #fff;
   --color-instagram: #c13584;
   --color-facebook: #0866ff;
@@ -90,11 +94,11 @@
 @layer base {
   [hidden] { display: none !important; }
   html, body { @apply h-full; }
-  body { @apply flex flex-col bg-ground font-sans text-base leading-normal text-ink tabular-nums; word-spacing: 0.1em; scrollbar-color: var(--edge) transparent; accent-color: var(--accent); }
+  body { @apply flex flex-col bg-ground font-sans text-base leading-normal text-ink tabular-nums; word-spacing: 0.06em; text-rendering: geometricPrecision; /* or Chromium moves letters to whole pixels, and closes the gap in "To plan" */ scrollbar-color: var(--edge) transparent; accent-color: var(--accent); }
   ::selection { background: var(--accent); color: oklch(0.2 0.03 90); }
   :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
   h1, h2, h3 { @apply font-semibold text-balance wrap-anywhere; }
-  h2 { @apply text-lg tracking-tight; }
+  h2 { @apply text-lg; }
   p { @apply text-pretty; }
   button, summary, label:has(input) { @apply cursor-pointer; }
   button:disabled { @apply cursor-default; }
@@ -109,7 +113,7 @@
     @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md bg-raised px-3 py-1 font-medium whitespace-nowrap text-ink no-underline transition-colors duration-150;
     &:hover { background: color-mix(in oklch, var(--raised) 85%, var(--ink)); }
     &:active { background: color-mix(in oklch, var(--raised) 75%, var(--ink)); }
-    &[aria-pressed="true"] { @apply bg-accent text-on-accent; }
+    &[aria-pressed="true"] { @apply bg-accent-soft; box-shadow: inset 0 0 0 1px var(--accent-ink); }
     &:disabled { @apply bg-raised opacity-45; }
   }
   .btn.quiet { @apply bg-transparent text-ink-2; &:hover { @apply bg-raised text-ink; } }
@@ -143,6 +147,7 @@
   .count-of { @apply text-xs font-normal text-ink-2; }
 
   /* ---------- header */
+  .skip { @apply fixed top-2 left-2 z-20 -translate-y-20 focus:translate-y-0; }
   .bar { @apply flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ground px-4 py-2; }
   .bar-end { @apply ml-auto flex flex-wrap items-center gap-1.5; }
   h1 { @apply text-base; a { @apply flex items-center gap-2 text-ink no-underline; } svg { @apply w-5 flex-none; fill: var(--accent-ink); } }
@@ -176,8 +181,8 @@
   .login:is(.facebook, .tiktok) svg { fill: currentColor; stroke: none; }
   .login span { @apply max-w-44 truncate; }
   .bar .login { @apply relative bg-transparent text-ink-2; &:hover { @apply bg-raised text-ink; } &.on { @apply text-ink; } }
-  /* A dot says that an account is connected. */
-  .bar .login.on::after { @apply absolute right-1 bottom-1 size-2 rounded-full bg-accent content-['']; box-shadow: 0 0 0 2px var(--ground); }
+  /* A dot says that an account is connected, where there's no room for its name. */
+  .bar .login.on::after { @apply absolute right-1 bottom-1 hidden size-2 rounded-full bg-accent content-['']; box-shadow: 0 0 0 2px var(--ground); }
   dialog .login { @apply text-white; &.facebook { @apply bg-facebook; } &.instagram { @apply bg-instagram; } &.tiktok { @apply bg-tiktok text-on-tiktok; } &:hover { filter: brightness(0.88); } }
 
   .notice { @apply relative z-10 flex items-center gap-4 bg-error-soft px-4 py-2.5 font-medium text-error; &.info { @apply bg-accent-soft text-ink; } }
@@ -190,9 +195,10 @@
   .work { @apply flex min-h-0 flex-1; }
   main { @apply flex min-w-0 flex-1 flex-col outline-none; }
   .scroll { @apply min-h-0 flex-1 overflow-auto bg-well; }
-  .toolbar { @apply flex min-h-13 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2; }
+  .toolbar { @apply flex min-h-13 flex-wrap items-center gap-x-5 gap-y-2 border-b border-line px-4 py-2; }
+  .lead, .filters { @apply flex min-w-0 flex-wrap items-center gap-2; }
   .toolbar .end { @apply ml-auto flex flex-wrap items-center gap-3; }
-  .size { @apply flex items-center gap-2 text-sm text-ink-2; input { @apply w-24; } }
+  .size { @apply flex items-center gap-2 text-sm text-ink-2; input { @apply w-24; accent-color: var(--ink-2); } }
   .loading { @apply px-4 py-8 text-ink-2; }
   .skeleton { @apply flex gap-3 px-4; animation: arrive 300ms 400ms backwards; i { @apply h-[52vh] flex-1 rounded-lg bg-surface; animation: wait 1.4s ease-in-out infinite alternate; } }
   .empty { @apply mx-auto mt-[14vh] max-w-lg p-4; h2 { @apply mb-1.5 text-2xl; } p { @apply mb-5 text-ink-2; } }
@@ -223,7 +229,11 @@
   .play { @apply absolute bottom-1.5 left-1.5 grid rounded-sm bg-over p-1; svg { @apply size-3; fill: #fff; } &.count { @apply flex items-center gap-1 text-xs leading-none font-semibold text-white; } }
   .name { @apply block max-w-full truncate text-left text-sm font-medium; &:hover { @apply underline underline-offset-2; } &:focus-visible { outline-offset: -2px; } wbr { @apply hidden; } }
   .brand { @apply size-3.5 flex-none; fill: currentColor; &.instagram { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } }
-  .brands { @apply inline-flex gap-1.5 text-ink-2; }
+  .brands { @apply inline-flex gap-1.5 text-ink; }
+  /* An icon that only says where something goes has the platform's colour, so you can find one at a glance. */
+  .brands, .segs { .instagram { color: var(--instagram-ink); } .facebook { color: var(--facebook-ink); } }
+  .segs button:has(.brand)[aria-pressed="true"] .brand { color: inherit; }
+  .card.posted .brands { @apply text-ink-2; .brand { color: inherit; } }
   .order { @apply grid h-5.5 min-w-5.5 place-items-center rounded-sm bg-over px-1 text-xs font-semibold text-white; }
   .flag { @apply absolute top-1.5 right-1.5 grid rounded-sm bg-late p-1 text-ground; }
   .warning { @apply mt-1.5 flex w-fit gap-1.5 rounded-md bg-late-soft px-2 py-1.5 text-sm leading-snug font-medium text-late; span span { @apply block; } }
@@ -252,13 +262,17 @@
     &.selected { box-shadow: 0 0 0 2px var(--accent-ink); }
     &.picked { @apply bg-accent-soft; box-shadow: 0 0 0 3px var(--accent); }
   }
-  .tiles .thumb { @apply aspect-3/4 w-full; }
+  /* These two know their size without looking inside, so the browser can skip what's out of view. With hundreds of files
+     that makes every change several times quicker. */
+  .tiles .frame { aspect-ratio: 3 / 4; content-visibility: auto; }
+  .tiles .chips { content-visibility: auto; contain-intrinsic-height: 1.75rem; }
+  .tiles .thumb { @apply size-full; }
   /* Rows of pictures in their own shape, see fillRows() in library.js. */
   .shaped { @apply flex flex-col p-4; }
-  .shaped .thumb { aspect-ratio: var(--ratio); }
+  .shaped .frame { aspect-ratio: var(--ratio); }
   .row { @apply flex gap-3; .tile { flex: var(--ratio) 1 0; } &.loose .tile { flex: 0 1 calc(var(--ratio) * var(--row)); } }
   /* What it's called, over the picture when you point at it or reach it with the keyboard. */
-  .about { @apply absolute inset-x-0 bottom-0 flex cursor-pointer flex-col items-start bg-over px-2.5 py-2 text-white opacity-0 transition-opacity duration-150; .meta { @apply max-w-full truncate text-xs; color: #d4d4d8; } .name { @apply font-semibold; } }
+  .about { @apply absolute inset-x-0 bottom-0 flex cursor-pointer flex-col items-start bg-over px-2.5 py-2 text-white opacity-0 transition-opacity duration-150; .meta { @apply max-w-full truncate text-xs; color: #e4e4e7; } .name { @apply font-semibold; } }
   .frame:hover .about, .about:has(:focus-visible) { @apply opacity-100; }
   .frame:hover:has(.about) .play { @apply opacity-0; }
   .tiles .chips { @apply gap-1 p-1.5; container-type: inline-size; }
@@ -285,27 +299,31 @@
   .side { @apply flex w-80 flex-none flex-col border-r border-line bg-ground; }
   .tray { @apply flex min-h-36 flex-1 flex-col transition-colors duration-150; }
   .late { @apply flex max-h-[45%] flex-col border-b border-line; h2, h2 span { @apply text-late; } }
-  .tray-head { @apply flex flex-wrap items-baseline justify-between gap-x-2 px-4 pt-3.5 pb-1; h2 { @apply text-base; } h2 span { @apply ml-2 font-normal text-ink-2; } p { @apply basis-full text-sm text-ink-2; } .link { @apply text-sm; } }
+  .tray-head { @apply flex flex-wrap items-baseline justify-between gap-x-2 px-4 pt-3 pb-1; h2 span { @apply ml-2 font-normal text-ink-2; } p { @apply mt-0.5 basis-full text-sm text-ink-2; } .link { @apply min-h-6 text-sm; } }
   .tray-list, .late-list { @apply flex min-h-0 flex-col gap-2 overflow-auto px-4 pt-2 pb-4; > .btn { @apply self-start; } }
   .tray-list { @apply flex-1; }
   .as-pictures :is(.tray-list, .late-list) { @apply grid grid-cols-2 content-start gap-3; > .btn { @apply col-span-full justify-self-start; } }
   .side .card { @apply flex-none; }
   .tray.drop { @apply bg-accent-soft; }
 
-  .week-nav { @apply flex items-center gap-1; .btn:not(.icon-only) { @apply ml-1; } }
+  .week-nav { @apply ml-1 flex items-center gap-1; .btn:not(.icon-only) { @apply ml-1; } }
   .week-name { @apply flex min-h-8 items-center gap-1.5 rounded-md px-2 whitespace-nowrap; &:hover { @apply bg-raised; } .line-icon { @apply size-3 text-ink-2; } }
   .week-nav .drop { @apply bg-accent text-on-accent; }
 
   .week { @apply relative grid min-h-full; grid-template-columns: repeat(7, minmax(calc(8.5rem * var(--size, 1)), 1fr)); }
   .day { @apply relative flex min-w-0 flex-col border-line not-last:border-r; }
   .day.weekend { background: color-mix(in oklch, var(--ground) 45%, var(--well)); }
-  .day-head { @apply sticky top-0 z-2 flex items-center gap-2 border-b border-line bg-ground px-3 py-2; span { @apply text-sm text-ink-2; } strong { @apply grid h-7 min-w-7 place-items-center text-lg leading-none font-semibold; } small { @apply ml-auto text-xs text-ink-2; } }
+  .day-head { @apply sticky top-0 z-2 flex min-h-11 items-center gap-2 border-b border-line bg-ground px-3 py-2; span { @apply text-sm text-ink-2; } strong { @apply grid h-7 min-w-7 place-items-center text-lg leading-none font-semibold; } small { @apply ml-auto flex items-center gap-1 text-xs whitespace-nowrap text-ink-2; } svg { @apply size-3; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } }
+  .day { container-type: inline-size; }
+  @container (max-width: 10.5rem) { .day-head small span { @apply sr-only; } }
   .day.past .day-head strong { @apply font-normal text-ink-2; }
-  .day.today .day-head { span { @apply font-semibold text-ink; } strong { @apply rounded-md bg-accent px-1.5 text-on-accent; } }
+  .day.today .day-head { > span { @apply font-semibold text-ink; } strong { @apply rounded-md bg-accent px-1.5 text-on-accent; } }
   .day-list { @apply flex flex-1 flex-col gap-2.5 p-2; }
   /* Where a card lands, and at what time. */
-  .day.drop { @apply bg-accent-soft; box-shadow: inset 0 0 0 2px var(--accent); }
-  .day.drop::after { @apply sticky bottom-3 z-3 m-2 self-center rounded-md bg-accent px-3 py-1 font-semibold text-on-accent; content: attr(data-lands); }
+  .day.drop { @apply bg-accent-soft; }
+  .day.drop .day-head { @apply bg-accent-soft; }
+  .slot { @apply grid flex-none place-items-center rounded-lg border-2 border-dashed border-accent-ink font-semibold text-accent-ink; .as-pictures & { height: calc(15rem * var(--size, 1) + 3.5rem); } .as-list & { height: 3.25rem; } &.small { height: 2.75rem !important; } }
+  .day.beyond::after { @apply sticky bottom-3 z-3 m-2 self-center rounded-md bg-accent px-3 py-1 font-semibold text-on-accent; content: attr(data-lands); }
   /* The playhead: what's above it has had its time, what's below is still to come. */
   .now { @apply relative -mx-2 my-1 flex h-0 items-center; &::before { @apply h-0.5 flex-1 bg-accent content-['']; } span { @apply rounded-l-sm bg-accent px-1.5 text-xs/4.5 font-semibold text-on-accent; } }
   .week-empty { @apply pointer-events-none absolute inset-x-0 top-40 mx-auto w-fit rounded-md bg-ground px-4 py-2 text-center text-ink-2; }
@@ -313,12 +331,18 @@
   .card { @apply relative cursor-grab overflow-clip rounded-lg bg-surface select-none; transition: box-shadow 150ms; }
   .card.picture .thumb { @apply w-full; height: calc(15rem * var(--size, 1)); }
   .side .card.picture .thumb { @apply aspect-3/4 h-auto; }
-  .card .info { @apply min-w-0 px-2.5 pt-1.5 pb-2; }
+  .late .card.picture .thumb { @apply aspect-square; }
+  .card { container-type: inline-size; }
+  .card .info { @apply relative min-w-0 px-2.5 pt-1.5 pb-2; }
+  /* Too narrow for the time and the platforms beside each other: they go on the picture. */
+  @container (max-width: 11.5rem) { .picture .info-top .brands { @apply absolute right-1.5 bottom-[calc(100%+0.375rem)] rounded-sm bg-over p-1 text-white; .instagram { color: oklch(0.74 0.16 355); } .facebook { color: oklch(0.72 0.14 256); } } }
+  @container (max-width: 8.75rem) { .info .card-time { @apply shrink py-0.5 text-left leading-tight whitespace-normal; } }
   .info-top { @apply flex min-h-6 flex-wrap items-center justify-between gap-x-2; }
-  .card-time { @apply -ml-1.5 inline-flex flex-none items-center gap-1 rounded-sm px-1.5 font-semibold whitespace-nowrap; &:not(:disabled):hover { @apply bg-raised; } svg { @apply size-3.5 flex-none text-accent-ink; fill: currentColor; } }
-  .card .name { @apply w-full text-ink-2; }
-  .state { @apply mt-1 flex flex-wrap items-center justify-between gap-x-2; &:not(:has(.when)) { @apply justify-end; } }
-  .when { @apply text-sm font-semibold whitespace-nowrap text-late; }
+  .card-time { @apply -ml-1.5 inline-flex min-h-6 flex-none items-center gap-1 rounded-sm px-1.5 font-semibold whitespace-nowrap; &:not(:disabled):hover { @apply bg-raised; } &.unset { @apply font-medium text-ink-2 underline decoration-edge underline-offset-4; &:hover { @apply text-ink; } } }
+  .card .name { @apply min-h-6 w-full text-ink-2; }
+  .state { @apply mt-1 flex flex-wrap items-center justify-between gap-x-2; &:not(:has(.when, .goes)) { @apply justify-end; } }
+  .when, .goes { @apply text-sm font-semibold whitespace-nowrap text-late; }
+  .goes { @apply inline-flex min-h-6 items-center gap-1.5 font-medium text-ink-2; svg { @apply size-3.5 flex-none text-accent-ink; fill: currentColor; } }
   .card.line { @apply grid grid-cols-[2.75rem_minmax(0,1fr)]; .frame { @apply self-stretch; } .thumb { @apply absolute inset-0; } .play { @apply bottom-1 left-1 p-0.5; } .count { @apply hidden; } .flag { @apply top-1 right-1 p-0.5; } .pick { @apply size-12; } .info { @apply px-2 py-1; } }
   .card.overdue { outline: 1px solid var(--late); outline-offset: -1px; .card-time { @apply text-late; } }
   .card.posted { .thumb img { @apply opacity-45 saturate-50; } .card-time { @apply font-medium text-ink-2; } }
@@ -333,16 +357,16 @@
   .mark { @apply inline-flex min-h-6 items-center gap-1.5 text-sm whitespace-nowrap; input { @apply m-0 size-4 cursor-pointer; } &:has(:checked) { @apply font-medium; } &:has(:disabled) { @apply cursor-default text-ink-2; } }
 
   /* ---------- picking a date and time */
-  #picker { @apply w-76 p-3; }
+  #picker { @apply w-[min(21rem,calc(100vw-1rem))] p-3; }
   .picker-head { @apply mb-1.5 flex items-center justify-between; }
   .picker-days { @apply grid grid-cols-7 gap-0.5 text-center; > span { @apply py-1 text-xs text-ink-2; } }
   .pick-day {
     @apply relative grid h-9 place-items-center rounded-md font-medium;
     &:hover { @apply bg-raised; }
-    &.other, &.past { @apply font-normal text-ink-2; }
-    &.other { @apply opacity-60; }
+    &.past { @apply font-normal; }
+    &.other { @apply text-sm font-normal text-ink-2; }
     &[aria-current] { box-shadow: inset 0 0 0 1px var(--accent-ink); }
-    &[aria-pressed="true"] { @apply bg-accent font-semibold text-on-accent opacity-100; }
+    &[aria-pressed="true"] { @apply bg-accent text-base font-semibold text-on-accent; }
     &:disabled { @apply bg-transparent opacity-30; }
     &:focus-visible { outline-offset: -2px; }
     i { @apply absolute bottom-1 size-1 rounded-full bg-current; } /* it already has posts */
@@ -350,13 +374,13 @@
   .picker-time { @apply mt-3 border-t border-line pt-3; label { @apply flex items-center gap-3 font-medium; } .field { @apply w-28; } }
   .time-chips { @apply mt-2 flex flex-wrap gap-1; }
   .time-chip { @apply min-h-7 flex-1 rounded-md bg-raised px-1.5 text-sm whitespace-nowrap text-ink-2; &:hover { @apply text-ink; } &[aria-pressed="true"] { @apply bg-ink font-medium text-surface; } }
-  .picker-foot { @apply mt-3 flex gap-1.5; .primary { @apply flex-1; } }
+  .picker-foot { @apply mt-3 flex flex-wrap gap-1.5; .primary { @apply flex-1; } }
 
   /* ---------- start page */
   main[data-page="home"] .scroll, .scroll:has(> :is(.empty, .list)) { @apply bg-ground; }
   .home { @apply mx-auto max-w-304 px-5 pt-9 pb-12; }
   .home-head { @apply mb-5 flex flex-wrap items-center justify-between gap-3; h2 { @apply text-2xl; } }
-  .home-intro { @apply -mt-2 mb-6 max-w-[60ch] text-ink-2; }
+  .home-intro { @apply -mt-2 mb-8 max-w-[60ch] text-ink-2; .btn { @apply mt-4; } }
   .workspaces { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
   .workspace, .workspace-all { @apply rounded-lg bg-surface text-ink no-underline transition-colors duration-150; &:hover { @apply bg-raised; } }
   .workspace { @apply relative min-w-0 overflow-clip; > a { @apply block h-full pb-3.5 text-ink no-underline; } > a:focus-visible { outline-offset: -2px; } strong { @apply mt-3 mb-0.5 block pr-12 pl-3.5 text-lg font-semibold wrap-anywhere; } }
@@ -371,23 +395,24 @@
   .next-day span, .next-name span { @apply block text-sm font-normal text-ink-2; }
   .next-name { @apply min-w-0 wrap-anywhere; }
   .overdue .next-day, .overdue .next-day span { @apply text-late; }
+  /* What comes first is what most visits are about. */
+  .next-up a.next { @apply grid-cols-[6rem_minmax(0,1fr)_auto] gap-x-5 bg-raised py-3 pl-3; > span:first-child { @apply row-span-2 h-30; } .next-day { @apply self-end text-2xl leading-tight; span { @apply mt-1 text-base; } } .next-name { @apply col-start-2 self-start; } .brands { @apply col-start-3 row-span-2 row-start-1; } &:hover { background: color-mix(in oklch, var(--raised) 88%, var(--ink)); } }
 
   /* ---------- one item in a pop-up. It's one size for every shape of picture, so Next stays under the mouse. */
   #backdrop { @apply fixed inset-0 z-8; background: var(--veil); }
   #detail { @apply fixed inset-0 z-9 m-auto grid h-[calc(100vh-5rem)] w-[min(100vw-3rem,84rem)] overflow-clip rounded-xl bg-surface shadow-pop; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 25rem; }
-  .detail-head { @apply col-start-2 flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3; h2 { @apply order-1 basis-full text-base; } }
-  .steps { @apply flex items-center gap-1.5; }
-  .place { @apply mr-1.5 text-sm whitespace-nowrap text-ink-2; }
+  .detail-head { @apply col-start-2 flex flex-wrap items-center justify-between gap-x-2 border-b border-line px-5 pt-3 pb-3.5; h2 { @apply mt-2.5 basis-full leading-snug; } }
+  .steps { @apply flex items-center gap-1; }
+  .place { @apply ml-1.5 text-sm whitespace-nowrap text-ink-2; }
   #detail [data-src] { @apply col-start-1 row-span-2 row-start-1 min-h-0 bg-well; > * { @apply block size-full object-contain; } }
   #detail [data-part=body] { @apply overflow-auto px-5 py-4; }
   .caption { @apply mb-5 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1.5; label { @apply font-semibold; } textarea { @apply col-span-full resize-y; } .warning { @apply col-span-full m-0; } }
   #caption-state { @apply text-sm text-ink-2; }
   .status { @apply mb-5; li { @apply grid grid-cols-[6.75rem_1fr] items-center gap-x-2.5 gap-y-2 border-t border-line py-3; } .mark { @apply justify-self-end; } .when-button { @apply col-span-full; } .warning { @apply col-span-full m-0; } .chip { @apply min-h-8; } }
-  .publish-state { @apply col-span-full text-sm; &:is(div) { @apply flex flex-wrap items-center gap-1.5; } .hint { @apply ml-1 text-ink-2; } }
+  .publish-state { @apply col-span-full text-sm; &:is(div) { @apply flex flex-wrap items-center gap-1.5; } .hint { @apply text-ink-2; } }
   .scheduled { @apply flex gap-1.5; svg { @apply mt-0.5 size-3.5 flex-none text-accent-ink; fill: currentColor; } }
   .same-day { @apply -mt-2 mb-5; }
-  .file { @apply text-sm wrap-anywhere text-ink-2; }
-  #detail .file + .btn { @apply mt-4; }
+  .file { @apply mt-0.5 basis-full text-sm wrap-anywhere text-ink-2; }
   .slide-name { @apply font-semibold wrap-anywhere; }
   .slides { @apply my-2.5 grid grid-cols-6 gap-1.5; }
   .slide { @apply relative block aspect-square w-full cursor-grab overflow-clip rounded-md bg-raised select-none; img { @apply block size-full object-cover; } .order { @apply absolute top-0.5 left-0.5 h-4.5 min-w-4.5; } &[aria-current] { outline: 2px solid var(--accent-ink); outline-offset: 1px; } &.drop { outline: 3px solid var(--accent); } &.ghost { @apply fixed; } }
@@ -396,6 +421,7 @@
   .group-name { @apply mb-4 block text-sm text-ink-2; input { @apply mt-1 block text-base; } }
 
   /* ---------- windows */
+  dialog, .scroll, .tray-list, .late-list, #detail [data-part=body] { overscroll-behavior: contain; }
   dialog { @apply m-auto max-h-[85vh] w-[min(34rem,calc(100vw-2rem))] rounded-xl bg-surface p-5 text-ink shadow-pop; &::backdrop { background: var(--veil); } p { @apply max-w-[68ch]; } }
   .dialog-head { @apply mb-4 flex items-center justify-between gap-3; }
   dialog form label { @apply block font-semibold; }
@@ -441,10 +467,19 @@
 dialog[open] { animation: arrive 200ms var(--ease-out); --from: 10px; }
 
 /* Connected accounts shrink to their icons, so the header stays on one line. With less room, the others do too. */
-@media (max-width: 1440px) { .bar .login.on { width: 2rem; padding-inline: 0; } .bar .login.on span { @apply sr-only; } }
+@media (max-width: 1440px) { .bar .login.on { width: 2rem; padding-inline: 0; } .bar .login.on span { @apply sr-only; } .bar .login.on::after { display: block; } }
 @media (max-width: 1340px) { .bar .login { width: 2rem; padding-inline: 0; } .bar .login span { @apply sr-only; } }
 
-/* A narrow window: undated and overdue items go above the days instead of beside them, and the page scrolls as a whole. */
+/* With less room, the filters get a line of their own, and the column beside the week is narrower. */
+@media (max-width: 1500px) { :where(main[data-page="calendar"]) .filters { order: 1; flex-basis: 100%; } }
+@media (max-width: 1100px) {
+  .filters { order: 1; flex-basis: 100%; }
+  .side { width: 15.5rem; }
+  .as-pictures :is(.tray-list, .late-list) { gap: 0.5rem; padding-inline: 0.75rem; }
+  .week { grid-template-columns: repeat(7, minmax(calc(7rem * var(--size, 1)), 1fr)); }
+}
+
+/* A narrow window: undated and overdue items go above the week, each day is a row, and the page scrolls as a whole. */
 @media (max-width: 760px) {
   .bar { gap: 0.25rem; padding-inline: 0.75rem; }
   .tabs a, #manage { padding-inline: 0.5rem; }
@@ -457,10 +492,16 @@ dialog[open] { animation: arrive 200ms var(--ease-out); --from: 10px; }
   #add { display: none; }
   #project-button { max-width: 9rem; }
   .workspace-all .end { margin-left: 0; }
-  .pick-bar .hint { display: none; }
-  .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .toolbar > *, .toolbar .end { flex: none; flex-wrap: nowrap; }
-  .toolbar .end { margin-left: 0; }
+  .pick-bar { padding-inline: 0.75rem; .end { flex-wrap: nowrap; } .end [data-key="btn-Deselect all"] { display: none; } .hint, > span:not(.hint):not(:first-child) { display: none; } .end { order: -1; } strong { order: -2; } > .btn, > .chips { flex: none; } }
+  .list .pick-cell { display: none; }
+  .picking .list .pick-cell { display: table-cell; padding-left: 0.5rem; }
+  .toolbar { gap: 0.5rem; padding-inline: 0.75rem; }
+  .toolbar > * { min-width: 0; }
+  .toolbar .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -0.75rem; padding-inline: 0.75rem; flex-basis: calc(100% + 1.5rem); .segs { flex: none; } }
+  .toolbar .size { display: none; }
+  .lead { display: contents; }
+  .week-nav { order: 1; flex-basis: 100%; margin-left: 0; .btn:disabled { display: none; } .btn:not(.icon-only) { margin-left: auto; } }
+  .toolbar .filters { order: 2; }
   .guide li:not([aria-current]) { display: none; }
   .next-up a { grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; }
   .next-up a > span:first-child { grid-row: 1 / 3; }
@@ -470,15 +511,24 @@ dialog[open] { animation: arrive 200ms var(--ease-out); --from: 10px; }
   main[data-page="calendar"] { overflow: auto; }
   main[data-page="calendar"] > * { flex: none; }
   .plan { flex-direction: column; }
-  .plan > .scroll { flex: none; height: calc(100dvh - 3rem); }
+  .plan > .scroll { flex: none; overflow: visible; }
   .plan .side { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .tray, .late { min-height: 0; max-height: none; flex: none; }
   .plan :is(.tray-list, .late-list) { display: flex; flex-direction: row; align-items: start; }
   .side .card { width: 13rem; }
-  .side .card.picture { width: 8rem; }
+  .side .card.picture { width: 7.5rem; .thumb { aspect-ratio: auto; height: 6rem; } }
   .plan .tray-list > .btn { flex: none; align-self: center; }
-  .week { grid-template-columns: repeat(7, minmax(11rem, 1fr)); }
-  .week-empty { left: 1rem; right: auto; }
+  .week { display: block; }
+  .day { border-right: 0 !important; border-bottom: 1px solid var(--line); }
+  .day-head { position: static; border-bottom: 0; background: transparent; }
+  .day.bare .day-list:not(:has(.slot, .now)) { display: none; }
+  .day-list { padding: 0 0.75rem 0.75rem; }
+  .now { margin-inline: -0.75rem; }
+  .as-pictures .slot { height: 6.75rem; }
+  /* A picture card lies down, so a day with a few posts still fits. */
+  .day .card.picture { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); .frame { align-self: stretch; } .thumb { position: absolute; inset: 0; height: auto; } .info { min-height: 6.75rem; align-content: center; } }
+  .day .info-top .brands { position: static !important; background: none !important; padding: 0 !important; color: var(--ink-2) !important; }
+  .week-empty { position: static; margin: 1rem auto; }
   .list :is(th:nth-child(3), td:nth-child(4), th:nth-child(4), td:nth-child(5)) { display: none; }
   .list .name-cell { min-width: 0; }
   .list .chip-cell { width: 1px; padding-inline: 0.2rem; }
@@ -496,12 +546,14 @@ dialog[open] { animation: arrive 200ms var(--ease-out); --from: 10px; }
 /* Fingers need more room than a mouse. 16px keeps phones from zooming in on a field. */
 @media (pointer: coarse) {
   .btn, .chip, .segs button, .tabs a, #project-list a, .mark, .when-button, .card-time, .time-chip, .pick-day, h1 a { min-height: 2.75rem; }
-  .bar .login, .btn.icon-only { width: 2.75rem; }
+  .bar .btn.login, .btn.icon-only { width: 2.75rem; }
+  .week-name, .segs button, .field, form.keys input:not([type=checkbox]), .path-row input { min-height: 2.75rem !important; min-width: 2.75rem; justify-content: center; }
+  .list .chip.icon { width: 2.75rem; }
   .more, .pick { width: 2.75rem; height: 2.75rem; }
   .size input { height: 2.75rem; }
   input:not([type=checkbox], [type=range]), textarea, select { font-size: 1rem !important; }
 }
-@media (hover: none) { .pick, .about { opacity: 1 !important; } }
+@media (hover: none) { .pick, .about { opacity: 1 !important; } .frame:has(.about) .play { top: 0.375rem; right: 0.375rem; bottom: auto; left: auto; } .frame:has(.about) ~ .flag { top: 2.25rem; } }
 /* Less movement: things still fade and change colour, but nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   .toast, :popover-open, dialog[open] { --from: 0px; animation-timing-function: linear; }

@@ -49,7 +49,7 @@ export function createProjects({ store: { plan: saved, save, backup }, mediaCach
       planned: media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)),
       late: posts.filter((e) => isLate(e, today)).reduce((n, e) => n + e.platforms.length, 0),
       next: posts.find((e) => e.date >= today && !e.failed)?.date || null,
-      upcoming: posts.slice(0, UPCOMING).map(({ item, date, time, failed, platforms }) => ({ id: item.id, name: item.name, date, time, failed, platforms, cover: cover(item) })),
+      upcoming: posts.slice(0, UPCOMING).map(({ item, date, time, failed, scheduled, platforms }) => ({ id: item.id, name: item.name, date, time, failed, scheduled, platforms, cover: cover(item) })),
       covers: media.slice(0, 4).map(cover),
     };
   }

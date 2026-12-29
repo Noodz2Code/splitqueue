@@ -144,11 +144,11 @@ export function libraryPage() {
     const on = picked.filter((m) => m.sorted[p]).length;
     return chip(p, on === picked.length || (on > 0 && 'mixed'), `Selected items on ${PLATFORMS[p]}`, `bulk-${p}`, () => toggleSort([...ui.picked], p));
   };
-  const toolbar = h('div', { class: 'toolbar' }, pickButton(), filterBar('Show', [
+  const toolbar = h('div', { class: 'toolbar' }, h('div', { class: 'lead' }, pickButton()), h('div', { class: 'filters' }, filterBar('Show', [
     ['all', 'All', media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
     ...KEYS.map((p) => [p, PLATFORMS[p], count((m) => m.sorted[p])]),
   ], (key) => (key === 'all' ? !ui.libraryFilter.size : ui.libraryFilter.has(key)),
-  (key) => { toggleFilter(ui.libraryFilter, key); ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }), typeBar('library', sorted),
+  (key) => { toggleFilter(ui.libraryFilter, key); ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }), typeBar('library', sorted)),
   h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library')));
   const bar = pickBar('Click items to select them. Shift-click selects everything in between.', [
     h('span', {}, 'Sort to'), h('div', { class: 'chips' }, KEYS.map(bulk)), picked.length > 1 && button(groupLabel, groupPicked, true),

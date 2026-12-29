@@ -57,7 +57,7 @@ function sendPart(item, p) {
     h('div', { class: 'publish-state' },
       canSend && button(label, `publish-${p}`, main, () => publish(item, p)),
       draft && captionOf(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'copy-caption', onclick: (e) => copyCaption(item, e.currentTarget) }, 'Copy caption'),
-      canSend && entry.date && !entry.failed && !entry.sent && !main && h('span', { class: 'hint' }, 'Not scheduled yet.')),
+      canSend && entry.date && !entry.failed && !entry.sent && !main && h('span', { class: 'hint' }, 'Not scheduled, so it won’t go out by itself.')),
   ];
 }
 

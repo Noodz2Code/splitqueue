@@ -75,14 +75,100 @@ export function stepped(popup, by) {
   el?.animate([{ opacity: 0, transform: `translateX(${by * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE });
 }
 
+// ---------- cards that make room
+
+const plain = (el) => el.getAnimations().forEach((a) => a.cancel());
+/** Where the cards of the calendar are now: list and card -> its place. A card that's in two lists is there twice. */
+function places() {
+  const found = new Map();
+  for (const el of document.querySelectorAll('.plan :is(.card[data-pick], .now)')) {
+    const list = el.closest('.late, .tray') ? el.closest('.late, .tray').className.split(' ')[0] : 'week';
+    found.set(`${list} ${el.dataset.pick || 'now'}`, el);
+  }
+  return found;
+}
+const boxes = (found) => new Map([...found].map(([key, el]) => [key, el.getBoundingClientRect()]));
+
+let dropped = null; // { key, from }: the card that was just let go, and where
+/** Call when a card is let go, so that it moves on from there. */
+export function landing(key, from) {
+  const mine = { key: `week ${key}`, from };
+  dropped = mine;
+  setTimeout(() => { if (dropped === mine) dropped = null; }, 1500); // it wasn't saved
+}
+
+/** Runs change() and lets every card that has another place after it glide there. */
+export function gliding(change) {
+  const week = () => document.querySelector('.week')?.dataset.first;
+  if (calm.matches || !document.querySelector('.plan') || ui.selected) { change(); return; }
+  const [was, first] = [boxes(places()), week()];
+  if (dropped) was.set(dropped.key, dropped.from);
+  change();
+  if (week() !== first) return; // another week, so nothing went from one place to the other
+  const now = places();
+  now.forEach(plain);
+  for (const [key, to] of boxes(now)) {
+    const from = was.get(key);
+    const [x, y] = from ? [from.left - to.left, from.top - to.top] : [0, 0];
+    if ((!x && !y) || !(inView(from) || inView(to))) continue;
+    const el = now.get(key);
+    const mine = key === dropped?.key;
+    if (mine) dropped = null;
+    el.animate([{ transform: `translate(${x}px, ${y}px)`, zIndex: 1, ...(mine && { boxShadow: '0 12px 32px rgb(0 0 0 / 0.45)' }) }, { transform: 'none', zIndex: 1, ...(mine && { boxShadow: '0 0 0 transparent' }) }], { duration: mine ? 260 : 220, easing: EASE });
+  }
+}
+
+/** Opens a gap for each of slots, [{ time, text }], in a day of the calendar. The cards in it move apart. */
+export function makeRoom(column, slots) {
+  const list = column.querySelector('.day-list');
+  if (list.dataset.room === '1' && document.querySelectorAll('.day-list[data-room]').length === 1) { keepInSight(column); return; }
+  gliding(() => {
+    emptyRoom();
+    list.dataset.room = '1';
+    for (const { time, text } of slots) {
+      const slot = document.createElement('div');
+      slot.className = `slot${slots.length > 1 ? ' small' : ''}`;
+      slot.textContent = text;
+      slot.dataset.time = time;
+      list.insertBefore(slot, [...list.children].find((el) => el.dataset.time > time) || null);
+      fadeIn(slot, 160);
+    }
+  });
+  keepInSight(column);
+}
+/** When the gap is above or below what shows of a long day, a label says at what time it lands. */
+function keepInSight(column) {
+  const slot = column.querySelector('.slot');
+  const view = document.querySelector('.plan .scroll').getBoundingClientRect();
+  const r = slot?.getBoundingClientRect();
+  column.classList.toggle('beyond', Boolean(r) && (r.top > Math.min(view.bottom, innerHeight) - 24 || r.bottom < view.top + 60));
+  if (slot) column.dataset.lands = slot.textContent;
+}
+function emptyRoom() {
+  document.querySelectorAll('.slot').forEach((el) => el.remove());
+  document.querySelectorAll('.day-list[data-room]').forEach((el) => { delete el.dataset.room; });
+  document.querySelectorAll('.day.beyond').forEach((el) => el.classList.remove('beyond'));
+}
+export function closeRoom() { if (document.querySelector('.day-list[data-room]')) gliding(emptyRoom); }
+
 /** Cards that just got another day settle into place. */
 export function landed(ids) {
   for (const id of ids) {
     document.querySelectorAll(`.day .card[data-id="${id}"]`).forEach((el) => {
+      if (el.getAnimations().length) return; // it's already on its way
       if (calm.matches) fadeIn(el);
       else el.animate([{ transform: 'scale(1.05)', boxShadow: '0 10px 28px rgb(0 0 0 / 0.4)' }, { transform: 'none', boxShadow: '0 0 0 transparent' }], { duration: 280, easing: EASE });
     });
   }
+}
+
+/** The check mark of a day where the last post was just ticked. */
+export function finished(day) {
+  const path = document.querySelector(`.day[data-day="${day}"] .all-done path`);
+  if (!path) return;
+  if (calm.matches) { fadeIn(path.closest('.all-done')); return; }
+  path.closest('.all-done').animate([{ color: 'var(--accent-ink)', transform: 'scale(1.18)' }, { color: 'var(--accent-ink)', transform: 'none', offset: 0.35 }, {}], { duration: 1600, easing: 'ease-out' });
+  path.animate([{ strokeDasharray: '14 14', strokeDashoffset: 14 }, { strokeDasharray: '14 14', strokeDashoffset: 0 }], { duration: 380, delay: 80, fill: 'backwards', easing: EASE });
 }
 
 /** The tick of something that was just posted. */

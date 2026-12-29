@@ -81,7 +81,7 @@ export function postedBox(item, platforms, slot) {
 export function filterBar(label, options, isOn, onpick) {
   return h('div', { class: 'segs', role: 'group', 'aria-label': label }, options.map(([key, text, n, name]) => h('button', {
     type: 'button', 'aria-pressed': String(isOn(key)), 'data-key': `filter-${key}`, title: name, 'aria-label': name, onclick: () => onpick(key),
-  }, text, n != null && h('span', { class: 'count-of' }, String(n)))));
+  }, text, n != null && [' ', h('span', { class: 'count-of' }, String(n))])));
 }
 
 /** Several filters of a row can be on together, and then show what fits any of them. 'all' switches them all off. */

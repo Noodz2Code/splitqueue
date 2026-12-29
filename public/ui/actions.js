@@ -3,7 +3,7 @@ import { dayDate } from '../../core/days.js';
 import { openPosts } from '../../core/plan.js';
 import { names, PLATFORMS, plural } from '../../core/platforms.js';
 import { fmtDay, notice, undoable } from './dom.js';
-import { landed, ticked } from './motion.js';
+import { finished, gliding, landed, ticked } from './motion.js';
 import { find, lastTime, momentName, plainId, projectOf, rememberTime, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
 
@@ -17,9 +17,10 @@ async function change(changes, message) {
       const own = changes.filter((c) => projectOf(c.id) === project).map((c) => ({ ...c, id: plainId(c.id) }));
       next = await api('POST', '/api/items', { changes: own }, project);
     }
-    apply(next);
+    gliding(() => apply(next));
     landed(new Set(changes.filter((c, i) => c.value?.date && c.value.date !== before[i].value?.date).map((c) => c.id)));
     ticked(new Set(changes.filter((c, i) => c.value?.posted && !before[i].value?.posted).map((c) => c.id)));
+    new Set(changes.filter((c, i) => c.value?.posted && !before[i].value?.posted).map((c) => c.value.date)).forEach(finished);
     const text = typeof message === 'function' ? message(next) : message;
     undoable(['Undone', 'Redone'].includes(text) ? text : text + lostSchedules(changes, before), (again) => change(before, again));
     return true;
