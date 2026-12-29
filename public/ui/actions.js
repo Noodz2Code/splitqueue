@@ -8,7 +8,7 @@ import { find, plainId, projectOf, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
 
 /** Saves [{ id, platform, value }], where value is { date, posted }, or null to take the item off that platform. Resolves to true if it worked. */
-export async function change(changes, message) {
+async function change(changes, message) {
   const before = changes.map(({ id, platform }) => ({ id, platform, value: find(id)?.sorted[platform] || null }));
   if (!changes.length) return;
   try {

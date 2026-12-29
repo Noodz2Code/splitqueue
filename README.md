@@ -97,15 +97,16 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 
 | Folder | What's in it |
 |---|---|
-| `core/` | The rules: sorting, dates, carousels, what's overdue, what can be published. The page uses these files too, so each rule is written once. |
+| `core/` | The rules: sorting, dates, carousels, what's overdue, what's on which day, what can be published. The page uses these files too, so each rule is written once. |
 | `services/` | The steps behind each action, such as following renamed files or publishing a post. |
-| `adapters/` | Everything outside the app: saved data, app keys, media files, ffmpeg, the desktop, Facebook and Instagram, and TikTok. |
+| `adapters/` | Everything outside the app: saved data, app keys, media files, ffmpeg and the desktop. `meta/` is Facebook and Instagram, `tiktok/` is TikTok, and `logins.js` is what logging in to them has in common. |
 | `http/` | The web server. It reads a request, calls a service and sends the answer. |
 | `public/` | The page. `app.js` starts it, and `ui/` has one file per screen. |
 
-`server.js` connects these and starts them. The code calls a workspace a project. Two things keep it tidy:
+`server.js` connects these and starts them. The code calls a workspace a project. Three things keep it tidy:
 
 - **`core/` imports nothing from the other folders** and doesn't read files, use the network or check the clock. It's given the plan and the time, which makes the rules easy to test.
+- **Every platform is sent to in the same way.** Its adapter has `status()` and `send()`, and `server.js` lists which adapter goes with which platform. `services/publishing.js` is the only place that calls `send()`.
 - **Programs that only exist on Linux** (`zenity`, `notify-send`, `xdg-open` and `xdg-settings`) are used only in `adapters/desktop.js`. Support for Windows or a Mac would start there.
 
 ## Test

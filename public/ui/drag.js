@@ -28,8 +28,9 @@ export function startSlideDrag(e, item, index) {
 }
 
 function dropTarget() {
-  const el = document.elementFromPoint(ui.drag.x, ui.drag.y);
-  if (ui.drag.slide != null) {
+  const { drag } = ui;
+  const el = document.elementFromPoint(drag.x, drag.y);
+  if (drag.slide != null) {
     const over = el?.closest('.slide');
     return over ? { el: over, index: Number(over.dataset.index) } : null;
   }
@@ -40,31 +41,34 @@ function dropTarget() {
 }
 
 function paintDrag() {
-  ui.drag.ghost.style.transform = `translate(${ui.drag.x - ui.drag.dx}px, ${ui.drag.y - ui.drag.dy}px)`;
+  const { drag } = ui;
+  drag.ghost.style.transform = `translate(${drag.x - drag.dx}px, ${drag.y - drag.dy}px)`;
   const target = dropTarget();
-  ui.drag.target = target;
+  drag.target = target;
   const spots = !target ? [] : target.el ? [target.el] : target.tray ? [document.querySelector('.tray')]
-    : [...document.querySelectorAll(`[data-day="${target.day}"]`)].filter((c) => !c.dataset.platform || ui.drag.platforms.includes(c.dataset.platform));
+    : [...document.querySelectorAll(`[data-day="${target.day}"]`)].filter((c) => !c.dataset.platform || drag.platforms.includes(c.dataset.platform));
   document.querySelectorAll('.drop').forEach((c) => { if (!spots.includes(c)) c.classList.remove('drop'); });
   spots.forEach((c) => c.classList.add('drop'));
 }
 
-function edgeScroll() { // keep moving through the days while the pointer rests near an edge
-  if (!ui.drag?.active) return;
-  if (ui.drag.slide != null) { paintDrag(); requestAnimationFrame(edgeScroll); return; }
+/** Keep moving through the days while the pointer rests near an edge. */
+function edgeScroll() {
+  const { drag } = ui;
+  if (!drag?.active) return;
+  if (drag.slide != null) { paintDrag(); requestAnimationFrame(edgeScroll); return; }
   const scroll = document.querySelector('.plan .scroll');
   const r = scroll.getBoundingClientRect();
   const left = r.left + document.querySelector('.corner').offsetWidth;
   const near = 70;
   // Cards from the tray cross the left edge on their way in, so it only scrolls once the pointer has been past it.
-  if (ui.drag.x > left + near) ui.drag.entered = true;
-  if (ui.drag.y > r.top && ui.drag.y < r.bottom) {
-    if (ui.drag.x > r.right - near) scroll.scrollLeft += Math.min(18, (ui.drag.x - r.right + near) / 4);
-    else if (ui.drag.entered && ui.drag.x > r.left && ui.drag.x < left + near) scroll.scrollLeft -= Math.min(18, (left + near - ui.drag.x) / 4);
+  if (drag.x > left + near) drag.entered = true;
+  if (drag.y > r.top && drag.y < r.bottom) {
+    if (drag.x > r.right - near) scroll.scrollLeft += Math.min(18, (drag.x - r.right + near) / 4);
+    else if (drag.entered && drag.x > r.left && drag.x < left + near) scroll.scrollLeft -= Math.min(18, (left + near - drag.x) / 4);
   }
-  if (ui.drag.x > r.left) {
-    if (ui.drag.y > r.bottom - 40) scroll.scrollTop += 8;
-    else if (ui.drag.y < r.top + 40) scroll.scrollTop -= 8;
+  if (drag.x > r.left) {
+    if (drag.y > r.bottom - 40) scroll.scrollTop += 8;
+    else if (drag.y < r.top + 40) scroll.scrollTop -= 8;
   }
   paintDrag();
   requestAnimationFrame(edgeScroll);
@@ -91,18 +95,19 @@ export function endDrag(drop) {
 
 document.addEventListener('pointermove', (e) => {
   if (ui.pointerDown && !e.buttons) { ui.pointerDown = false; applyPending(); } // released where the page couldn't see it
-  if (!ui.drag) return;
-  ui.drag.x = e.clientX;
-  ui.drag.y = e.clientY;
-  if (ui.drag.active) return;
-  if (Math.hypot(ui.drag.x - ui.drag.x0, ui.drag.y - ui.drag.y0) < 5) return;
-  ui.drag.active = true;
-  ui.drag.ghost = ui.drag.source.cloneNode(true);
-  ui.drag.ghost.classList.add('ghost');
-  ui.drag.ghost.style.width = `${ui.drag.width}px`;
-  document.body.append(ui.drag.ghost);
-  if (ui.drag.picked) ui.drag.ghost.append(h('span', { class: 'drag-count' }, String(ui.drag.cards.length)));
-  (ui.drag.picked ? document.querySelectorAll('.card.picked:not(.ghost)') : [ui.drag.source]).forEach((c) => c.classList.add('dragging'));
+  const { drag } = ui;
+  if (!drag) return;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  if (drag.active) return;
+  if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 5) return;
+  drag.active = true;
+  drag.ghost = drag.source.cloneNode(true);
+  drag.ghost.classList.add('ghost');
+  drag.ghost.style.width = `${drag.width}px`;
+  document.body.append(drag.ghost);
+  if (drag.picked) drag.ghost.append(h('span', { class: 'drag-count' }, String(drag.cards.length)));
+  (drag.picked ? document.querySelectorAll('.card.picked:not(.ghost)') : [drag.source]).forEach((c) => c.classList.add('dragging'));
   document.body.classList.add('is-dragging');
   getSelection()?.removeAllRanges();
   edgeScroll();

@@ -2,7 +2,7 @@
 // Opening another one loads the page again.
 import { ALL } from '../../core/plan.js';
 import { plural } from '../../core/platforms.js';
-import { $, checkIcon, h, moreIcon, toast } from './dom.js';
+import { $, checkIcon, errorLine, h, moreIcon, toast } from './dom.js';
 import { atHome, inAll, projectName, ui } from './state.js';
 import { api, apply, refresh } from './sync.js';
 
@@ -48,7 +48,7 @@ $('projects').addEventListener('toggle', (e) => {
 // ---------- adding, renaming and deleting
 
 let subject = null; // the workspace being renamed or deleted, or null for a new one
-function projectError(message) { $('project-error').textContent = message || ''; $('project-error').hidden = !message; }
+const projectError = errorLine('project-error');
 
 /** What's gone from splitqueue once a workspace is deleted. */
 function losses({ folders, sorted, carousels, account, tiktok, keys }) {

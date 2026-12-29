@@ -3,19 +3,19 @@ import crypto from 'node:crypto';
 import { dayKey } from '../core/days.js';
 import { UserError } from '../core/errors.js';
 import { ALL, HOME, isLate, newProject, openPosts, platformsOf, projectName } from '../core/plan.js';
-import { createLibrary } from './library.js';
+import { createLibrary, newestFirst } from './library.js';
 import { createPlanning } from './planning.js';
 import { createPublishing } from './publishing.js';
 
 const UPCOMING = 6; // posts of each project that the start page can show
 
-export function createWorkspace({ store: { plan: saved, save, backup }, mediaCache, meta, tiktok, env }) {
+export function createProjects({ store: { plan: saved, save, backup }, mediaCache, publishers, env }) {
   const opened = new Map(); // project id -> { project, library, planning, publishing }
   function open(project) {
     if (!opened.has(project.id)) {
       const store = { plan: project, save };
       const library = createLibrary(store);
-      const publishing = createPublishing({ store, library, mediaCache, meta, tiktok });
+      const publishing = createPublishing({ store, library, mediaCache, publishers });
       opened.set(project.id, { project, library, publishing, planning: createPlanning({ store, library, publishing }) });
     }
     return opened.get(project.id);
@@ -39,11 +39,13 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
   function summary({ project, folders, media }, today) {
     const posts = openPosts(media);
     const cover = (m) => { const { id, mtime } = m.slides?.[0] || m; return { id, mtime }; };
+    const facebook = publishers.facebook.status(project.id);
+    const tiktok = publishers.tiktok.status(project.id);
     return {
       id: project.id, name: project.name, folders: folders.length, items: media.length,
-      sorted: media.filter((m) => m.kind !== 'carousel' && platformsOf(m).length).length, carousels: media.filter((m) => m.kind === 'carousel').length,
-      account: meta.status(project.id).facebook, tiktok: tiktok.status(project.id).user,
-      keys: Boolean(meta.status(project.id).app || tiktok.status(project.id).app),
+      sorted: media.filter((m) => m.kind !== 'carousel' && platformsOf(m).length).length,
+      carousels: media.filter((m) => m.kind === 'carousel').length,
+      account: facebook.facebook, tiktok: tiktok.user, keys: Boolean(facebook.app || tiktok.app),
       planned: media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)),
       late: posts.filter((e) => isLate(e, today)).reduce((n, e) => n + e.platforms.length, 0),
       next: posts.find((e) => e.date >= today)?.date || null,
@@ -58,8 +60,8 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     const scans = await scanAll();
     const shown = scans.filter((s) => view === ALL || s.project.id === view);
     // Two projects can have the same file, so together their items need ids that say which project they're in.
-    const media = view !== ALL ? shown.flatMap((s) => s.media)
-      : shown.flatMap((s) => s.media.map((m) => ({ ...m, id: `${s.project.id}:${m.id}` }))).sort((a, b) => b.created - a.created || a.name.localeCompare(b.name));
+    const media = view === ALL ? shown.flatMap((s) => s.media.map((m) => ({ ...m, id: `${s.project.id}:${m.id}` }))).sort(newestFirst)
+      : shown.flatMap((s) => s.media);
     for (const m of media) m.ratio = mediaCache.ratio(m.slides?.[0] || m);
     return { projects: scans.map((s) => summary(s, today)), folders: shown.flatMap((s) => s.folders), lost: shown.flatMap((s) => s.lost), media };
   }
@@ -96,8 +98,8 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     saved.projects = saved.projects.filter((p) => p.id !== id);
     opened.delete(id);
     save();
-    meta.disconnect(id); // no need to wait for an answer: the logins are already gone from here
-    tiktok.disconnect(id);
+    // No need to wait for an answer: the logins are already gone from here.
+    for (const publisher of new Set(Object.values(publishers))) publisher.disconnect(id);
     env.remove(id);
   }
 

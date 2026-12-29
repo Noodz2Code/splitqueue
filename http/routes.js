@@ -21,25 +21,28 @@ function pageFile(pathname) {
   return file && fs.existsSync(file) ? file : null;
 }
 
-export function createHandler({ workspace, reminders, meta, tiktok, mediaCache, token }) {
+export function createHandler({ projects, reminders, meta, tiktok, mediaCache, token }) {
   /**
    * Everything the page shows. Every change answers with this, so the page is up to date at once.
    * project in the address says which project a request is about. A page that shows more than that one, or none, adds view.
    */
   async function state({ searchParams }) {
-    const project = workspace.viewOf(searchParams.get('view') || searchParams.get('project') || workspace.get().project.id);
-    const { projects, folders, lost, media } = await workspace.scan(project);
-    return { project, projects, folders, lost, reminder: reminders.status(), accounts: meta.status(project), tiktok: tiktok.status(project), jobs: workspace.jobs(), media };
+    const project = projects.viewOf(searchParams.get('view') || searchParams.get('project') || projects.get().project.id);
+    const { projects: summaries, folders, lost, media } = await projects.scan(project);
+    return {
+      project, projects: summaries, folders, lost, media, reminder: reminders.status(), jobs: projects.jobs(),
+      accounts: meta.status(project), tiktok: tiktok.status(project),
+    };
   }
 
   async function sendMedia(req, res, id) {
-    const item = await workspace.findMedia(id);
+    const item = await projects.findMedia(id);
     if (isHeic(item)) return sendFile(req, res, await mediaCache.jpegOf(item), 'image/jpeg');
     return sendFile(req, res, item.path, typeOf(item.path));
   }
 
   async function sendThumbnail(req, res, id, { searchParams }) {
-    const item = await workspace.findMedia(id);
+    const item = await projects.findMedia(id);
     let thumb;
     try { thumb = await mediaCache.thumbnail(item, searchParams.has('large')); }
     catch (e) { if (item.kind !== 'image' || isHeic(item)) throw e; return sendFile(req, res, item.path, typeOf(item.path)); }
@@ -65,42 +68,40 @@ export function createHandler({ workspace, reminders, meta, tiktok, mediaCache, 
     '/api/forget': ({ key }, { planning }) => planning.forget(String(key)),
     '/api/groups': (body, { planning }) => planning.changeGroups(body),
     '/api/items': (body, { planning }) => planning.changeItems(body.changes),
-    '/api/project': ({ name }, { project }) => workspace.rename(project.id, name),
+    '/api/project': ({ name }, { project }) => projects.rename(project.id, name),
     '/api/publish': (body, { publishing }) => publishing.start(body),
   };
+
+  /** The addresses for logging in to a service. Its name is in /api/ first, and in /auth/ second. */
+  function loginRoutes(api, auth, service) {
+    const idOf = (searchParams) => projects.get(searchParams.get('project')).project.id;
+    return {
+      // Opens a private window, because the service otherwise uses whichever account the browser is signed in to.
+      [`POST /api/${api}/login`]: async (req, res, { searchParams }) => {
+        const { business } = await readJson(req);
+        await openPrivately(`http://${req.headers.host}/auth/${auth}/start?project=${idOf(searchParams)}${business ? '&business' : ''}`);
+        sendJson(res, 200, {});
+      },
+      [`GET /auth/${auth}/start`]: (req, res, { searchParams }) => redirect(res, service.loginUrl(idOf(searchParams), searchParams.has('business'))),
+      // Moving on also drops the code from the address bar.
+      [`GET /auth/${auth}/callback`]: async (req, res, { searchParams }) => (
+        redirect(res, await service.finishLogin(searchParams) ? '/login-done' : '/login-done?failed')),
+    };
+  }
 
   // These answer with something else.
   const others = {
     'GET /api/running': (req, res) => sendJson(res, 200, { token }),
     'GET /api/state': async (req, res, url) => sendJson(res, 200, await state(url)),
-    'POST /api/projects': async (req, res) => sendJson(res, 200, workspace.add((await readJson(req)).name)),
+    'POST /api/projects': async (req, res) => sendJson(res, 200, projects.add((await readJson(req)).name)),
     'POST /api/browse': async (req, res) => { await readJson(req); sendJson(res, 200, { path: await pickFolder() }); },
     'POST /api/publish/check': async (req, res, { searchParams }) => {
       const { id, platform } = await readJson(req);
-      const { publishing } = workspace.get(searchParams.get('project'));
+      const { publishing } = projects.get(searchParams.get('project'));
       sendJson(res, 200, await publishing.check(String(id), platform));
     },
-    // Starts a login in a private window, because Facebook otherwise uses whichever account the browser is signed in to.
-    'POST /api/accounts/login': async (req, res, { searchParams }) => {
-      const { business } = await readJson(req);
-      const { project } = workspace.get(searchParams.get('project'));
-      await openPrivately(`http://${req.headers.host}/auth/meta/start?project=${project.id}${business ? '&business' : ''}`);
-      sendJson(res, 200, {});
-    },
-    'POST /api/tiktok/login': async (req, res, { searchParams }) => {
-      await readJson(req);
-      const { project } = workspace.get(searchParams.get('project'));
-      await openPrivately(`http://${req.headers.host}/auth/tiktok/start?project=${project.id}`);
-      sendJson(res, 200, {});
-    },
-    'GET /auth/tiktok/start': (req, res, { searchParams }) => redirect(res, tiktok.loginUrl(workspace.get(searchParams.get('project')).project.id)),
-    'GET /auth/tiktok/callback': async (req, res, { searchParams }) => redirect(res, await tiktok.finishLogin(searchParams) ? '/login-done' : '/login-done?failed'),
-    'GET /auth/meta/start': (req, res, { searchParams }) => {
-      const { project } = workspace.get(searchParams.get('project'));
-      redirect(res, meta.loginUrl(project.id, searchParams.has('business')));
-    },
-    // Moving on also drops the code from the address bar.
-    'GET /auth/meta/callback': async (req, res, { searchParams }) => redirect(res, await meta.finishLogin(searchParams) ? '/login-done' : '/login-done?failed'),
+    ...loginRoutes('accounts', 'meta', meta),
+    ...loginRoutes('tiktok', 'tiktok', tiktok),
   };
 
   return async function handle(req, res) {
@@ -114,14 +115,14 @@ export function createHandler({ workspace, reminders, meta, tiktok, mediaCache, 
       return sendJson(res, 200, await state(url));
     }
     if (method === 'POST' && Object.hasOwn(changes, url.pathname)) {
-      const project = workspace.get(url.searchParams.get('project'));
+      const project = projects.get(url.searchParams.get('project'));
       await changes[url.pathname](await readJson(req), project);
       return sendJson(res, 200, await state(url));
     }
     const [, from, removed] = /^DELETE \/api\/(folders|projects)\/([0-9a-f]{16})$/.exec(route) || [];
-    if (from === 'projects') { workspace.remove(removed); return sendJson(res, 200, {}); }
+    if (from === 'projects') { projects.remove(removed); return sendJson(res, 200, {}); }
     if (from) {
-      workspace.get(url.searchParams.get('project')).library.removeFolder(removed);
+      projects.get(url.searchParams.get('project')).library.removeFolder(removed);
       return sendJson(res, 200, await state(url));
     }
     const [, what, id] = /^GET \/(media|thumb)\/(?:[0-9a-f]{16}:)?([0-9a-f]{16})$/.exec(route) || [];

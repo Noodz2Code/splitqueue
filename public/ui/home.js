@@ -4,7 +4,7 @@ import { dayDate } from '../../core/days.js';
 import { plural } from '../../core/platforms.js';
 import { fmtDay, h, queueIcon } from './dom.js';
 import { isNew } from './guide.js';
-import { brands, button, images } from './parts.js';
+import { brands, button, picture } from './parts.js';
 import { newProject, workspaceMenu } from './projects.js';
 import { dayName, isOverdue, today, ui } from './state.js';
 
@@ -13,17 +13,7 @@ const status = ({ late, next }) => [
   h('span', {}, next ? `Next post ${next === today() ? 'today' : fmtDay(dayDate(next))}` : late ? '' : 'Nothing planned yet'),
 ];
 
-function cover({ id, mtime }, project) {
-  const src = `/thumb/${id}?v=${mtime}`;
-  const key = `home-${project}-${id}`;
-  let img = images.get(key);
-  if (img?.getAttribute('src') !== src) {
-    img = h('img', { src, alt: '' });
-    img.addEventListener('error', () => { img.hidden = true; });
-    images.set(key, img);
-  }
-  return h('span', {}, img);
-}
+const cover = (file, project) => h('span', {}, picture(`home-${project}-${file.id}`, file));
 
 const workspace = (p) => h('div', { class: 'workspace' }, h('a', { href: `/?project=${p.id}`, 'data-key': `home-${p.id}` },
   h('span', { class: 'covers' }, p.covers.length ? p.covers.map((c) => cover(c, p.id)) : h('span', { class: 'no-covers' }, queueIcon())),

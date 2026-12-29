@@ -2,7 +2,6 @@
 import { dayDate } from '../core/days.js';
 import { platformsOf } from '../core/plan.js';
 import { renderAccounts } from './ui/accounts.js';
-import { renderTiktok } from './ui/tiktok.js';
 import { closeDetail, renderDetail, select } from './ui/detail.js';
 import { $, h } from './ui/dom.js';
 import { endDrag } from './ui/drag.js';
@@ -19,7 +18,7 @@ import { dayWidth, showToday, timelinePage } from './ui/timeline.js';
 
 const POLL_MS = 10000;
 
-connect({ render, go, select });
+connect({ render, go, select, redrawDetail: renderDetail });
 
 function go(next) {
   if (inAll()) next = 'timeline'; // sorting happens in each project's own library
@@ -75,7 +74,6 @@ function draw() {
   renderProjects();
   renderFolders();
   renderAccounts();
-  renderTiktok();
   if (focusKey && document.activeElement?.dataset?.key !== focusKey) document.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 

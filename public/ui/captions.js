@@ -1,6 +1,7 @@
-// The caption of an item. It saves by itself while you type.
-import { $, notice } from './dom.js';
-import { find, plainId, projectOf } from './state.js';
+// The caption of an item, and its field in the pop-up. It saves by itself while you type.
+import { CAPTION_MAX, PLATFORMS } from '../../core/platforms.js';
+import { $, h, notice, warnIcon } from './dom.js';
+import { find, plainId, projectOf, redrawLeftField } from './state.js';
 import { api, apply } from './sync.js';
 
 const drafts = new Map(); // item id -> what's typed and not saved yet
@@ -32,3 +33,24 @@ export async function saveCaptions() {
   }
 }
 window.addEventListener('pagehide', saveCaptions);
+
+// ---------- the field
+
+const field = (item) => h('textarea', {
+  id: 'item-caption', rows: 5, dir: 'auto', 'data-key': 'item-caption', placeholder: 'What the post says, with its hashtags', 'aria-describedby': 'caption-state',
+  oninput: (e) => { typeCaption(item.id, e.target.value); captionLength(item.id, e.target.value); },
+  onblur: () => { saveCaptions(); redrawLeftField(); },
+}, captionOf(item));
+
+export function captionPart(item) {
+  return h('div', { class: 'caption' }, h('label', { for: 'item-caption' }, 'Caption for every platform'),
+    h('span', { id: 'caption-state', role: 'status' }), field(item), h('p', { id: 'caption-length', class: 'warning', hidden: true }));
+}
+
+/** Says it when the caption is too long for a platform the item is on. */
+export function captionLength(id, text) {
+  const n = text.trim().length;
+  const over = Object.keys(CAPTION_MAX).filter((p) => find(id).sorted[p] && n > CAPTION_MAX[p]);
+  $('caption-length').hidden = !over.length;
+  $('caption-length').replaceChildren(...over.flatMap((p) => [warnIcon(), `${n - CAPTION_MAX[p]} characters too long for ${PLATFORMS[p]}, which takes ${CAPTION_MAX[p]}.`]));
+}

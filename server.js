@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { createEnv } from './adapters/env.js';
 import { createLock } from './adapters/lock.js';
 import { createMediaCache } from './adapters/media.js';
-import { createMeta } from './adapters/meta.js';
+import { createMeta } from './adapters/meta/index.js';
 import { createStore } from './adapters/store.js';
-import { createTiktok } from './adapters/tiktok.js';
+import { createTiktok } from './adapters/tiktok/index.js';
 import { createHandler } from './http/routes.js';
 import { createServer } from './http/server.js';
+import { createProjects } from './services/projects.js';
 import { createReminders } from './services/reminders.js';
-import { createWorkspace } from './services/workspace.js';
 
 const PORT = Number(process.env.PORT) || 4747;
 const DATA_DIR = process.env.SPLITQUEUE_DATA || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
@@ -30,10 +30,11 @@ const env = createEnv(path.join(path.dirname(path.resolve(DATA_DIR)), 'env'), st
 const logins = { dataDir: DATA_DIR, port: PORT, projects: store.plan.projects, env };
 const meta = createMeta(logins);
 const tiktok = createTiktok(logins);
-const workspace = createWorkspace({ store, mediaCache, meta, tiktok, env });
-const reminders = createReminders({ store, workspace, url: `http://localhost:${PORT}` });
+const publishers = { facebook: meta, instagram: meta, tiktok };
+const projects = createProjects({ store, mediaCache, publishers, env });
+const reminders = createReminders({ store, projects, url: `http://localhost:${PORT}` });
 
-const server = createServer(PORT, createHandler({ workspace, reminders, meta, tiktok, mediaCache, token: lock.token }));
+const server = createServer(PORT, createHandler({ projects, reminders, meta, tiktok, mediaCache, token: lock.token }));
 server.on('error', (e) => stop(e.code === 'EADDRINUSE'
   ? `Port ${PORT} is in use. If that's splitqueue, open http://localhost:${PORT} or stop it first. If it's another program, try: PORT=4848 npm start` : e.message));
 

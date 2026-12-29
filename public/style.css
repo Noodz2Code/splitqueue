@@ -564,7 +564,7 @@ dialog .login-steps label { display: grid; grid-template-columns: auto 1fr; gap:
 .field-note { margin: 0.5rem 0 0.9rem; color: var(--ink-2); font-size: var(--small); }
 .field-note:empty { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-#change-app, #tiktok-change { margin-top: 1rem; }
+#meta-change, #tiktok-change { margin-top: 1rem; }
 .by-hand { align-items: center; margin-bottom: 1.2rem; }
 dialog .by-hand code { flex: 1; min-width: 0; padding: 0.4rem 0.6rem; border-radius: var(--r); background: var(--ground); font-size: var(--small); }
 .size { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); }

@@ -3,9 +3,10 @@
 export const PLATFORMS = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
 export const KEYS = Object.keys(PLATFORMS);
 
-/** Where splitqueue can publish by itself, with the longest caption each one takes. */
+/** The longest caption each one takes from splitqueue. TikTok takes none. */
 export const CAPTION_MAX = { facebook: 60000, instagram: 2200 };
-export const canPublish = (platform) => Object.hasOwn(CAPTION_MAX, platform);
+/** Whether splitqueue only sends a draft there, which the user finishes and posts in the platform's own app. */
+export const isDraft = (platform) => platform === 'tiktok';
 
 // Carousel limits when posting in each platform's own app or website, checked December 2026. Edit these if a platform
 // changes its rules. Above max is over the limit. Above safe may not work for everyone: Facebook's own limit is unclear, and some ways of posting stop at 10.

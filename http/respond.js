@@ -17,6 +17,7 @@ export function redirect(res, location) {
 export async function readJson(req) {
   // Requiring JSON means other websites can't trigger changes with a plain form post.
   if (!(req.headers['content-type'] || '').startsWith('application/json')) throw new UserError('Expected JSON.', 415);
+  req.setEncoding('utf8'); // or a letter or emoji that's split between two parts gets damaged
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;

@@ -110,29 +110,29 @@
     </form>
   </dialog>
 
-  <dialog id="accounts" aria-labelledby="accounts-title">
+  <dialog id="meta" aria-labelledby="meta-title">
     <div class="dialog-head">
-      <h2 id="accounts-title">Facebook and Instagram</h2>
-      <button type="button" class="btn" id="accounts-close">Close</button>
+      <h2 id="meta-title">Facebook and Instagram</h2>
+      <button type="button" class="btn" id="meta-close">Close</button>
     </div>
-    <p class="error" id="accounts-error" role="alert" hidden></p>
-    <div class="path-row by-hand" id="login-by-hand" hidden><code id="login-link"></code><button type="button" class="btn" id="copy-link" data-copy="login-link">Copy link</button></div>
-    <div id="accounts-connected" hidden>
+    <p class="error" id="meta-error" role="alert" hidden></p>
+    <div class="path-row by-hand" id="meta-by-hand" hidden><code id="meta-link"></code><button type="button" class="btn" data-copy="meta-link">Copy link</button></div>
+    <div id="meta-connected" hidden>
       <dl id="accounts-list"></dl>
       <div class="actions">
-        <button type="button" class="btn" id="disconnect">Log out</button>
+        <button type="button" class="btn" id="meta-logout">Log out</button>
       </div>
     </div>
-    <div id="accounts-ready" hidden>
+    <div id="meta-ready" hidden>
       <p>Both buttons log in through Facebook, in a private window. Instagram posts go through the Facebook Page your Instagram account is linked to.</p>
       <p class="field-note">splitqueue never sees your password, and nothing is published until you confirm a post.</p>
       <div class="actions">
         <button type="button" class="btn login facebook" data-login><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg><span>Log in to Facebook</span></button>
         <button type="button" class="btn login instagram" data-login><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4a4 4 0 1 1-3.4-3.4 4 4 0 0 1 3.4 3.4zM17.5 6.5h.01"/></svg><span>Log in to Instagram</span></button>
       </div>
-      <button type="button" class="link" id="change-app">Change App ID and Secret</button>
+      <button type="button" class="link" id="meta-change">Change App ID and Secret</button>
     </div>
-    <form id="app-form" class="keys guided" novalidate hidden>
+    <form id="meta-form" class="keys guided" novalidate hidden>
       <div class="login-steps">
         <p>Facebook only lets splitqueue in through an app you make yourself. It’s free and you do it once for each workspace. Tick the steps as you go.</p>
         <h3>1. Create the app</h3>
@@ -155,10 +155,10 @@
         </ul>
       </div>
       <div class="login-keys">
-        <label for="app-id">App ID</label>
-        <input id="app-id" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
-        <label for="app-secret">App Secret</label>
-        <input id="app-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
+        <label for="meta-key">App ID</label>
+        <input id="meta-key" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+        <label for="meta-secret">App Secret</label>
+        <input id="meta-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn primary">Save and log in</button>
         <p class="field-note">For this workspace only. Saved on this computer, in its own file in the env folder.</p>
         <p class="field-note">Same Facebook account as another workspace? You can use that app’s keys again.</p>
@@ -173,7 +173,7 @@
         <dt>This app is not currently accessible</dt>
         <dd>You’re logging in with a Facebook account that didn’t make this app. Use the account that did, or make an app with this one.</dd>
         <dt>Something about the URL or redirect address</dt>
-        <dd>Add this address to the app’s Facebook Login settings: <code id="redirect"></code></dd>
+        <dd>Add this address to the app’s Facebook Login settings: <code id="meta-redirect"></code></dd>
         <dt>Invalid app ID</dt>
         <dd>Copy the App ID again from App settings &gt; Basic.</dd>
       </dl>
@@ -195,7 +195,7 @@
     <div id="tiktok-ready" hidden>
       <p>Log in in a private window, then send videos to your TikTok inbox as drafts. TikTok doesn’t take pictures this way.</p>
       <p class="field-note">splitqueue never sees your password. Nothing is posted until you do it in the TikTok app.</p>
-      <div class="actions"><button type="button" class="btn login tiktok" id="tiktok-login"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 0h4a6 6 0 0 0 5.9 6v4a10 10 0 0 1-5.8-1.9v8.3A7.6 7.6 0 1 1 9 8.8v4.3a3.4 3.4 0 1 0 3.5 3.4z"/></svg><span>Log in to TikTok</span></button></div>
+      <div class="actions"><button type="button" class="btn login tiktok" data-login><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 0h4a6 6 0 0 0 5.9 6v4a10 10 0 0 1-5.8-1.9v8.3A7.6 7.6 0 1 1 9 8.8v4.3a3.4 3.4 0 1 0 3.5 3.4z"/></svg><span>Log in to TikTok</span></button></div>
       <button type="button" class="link" id="tiktok-change">Change Client key and secret</button>
     </div>
     <form id="tiktok-form" class="keys" novalidate hidden>

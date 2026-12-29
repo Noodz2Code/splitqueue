@@ -5,18 +5,18 @@ import { UserError } from '../core/errors.js';
 import { ALL } from '../core/plan.js';
 import { dueReminder, newReminder, shouldRemind } from '../core/schedule.js';
 
-export function createReminders({ store: { plan, save }, workspace, url }) {
+export function createReminders({ store: { plan, save }, projects, url }) {
   let error = null;
   let busy = false;
 
   /** What's due in every project as { title, lines, url }, or null. Its url opens the project it's in, or all of them together. */
   async function findDue() {
     const today = dayKey(new Date());
-    const projects = await workspace.scanAll();
-    const several = projects.length > 1;
-    const items = projects.flatMap(({ project, media }) => media.map((m) => ({ ...m, project: several && project.name })));
+    const scans = await projects.scanAll();
+    const several = scans.length > 1;
+    const items = scans.flatMap(({ project, media }) => media.map((m) => ({ ...m, project: several && project.name })));
     const reminder = dueReminder(items, today);
-    const due = projects.filter(({ media }) => dueReminder(media, today));
+    const due = scans.filter(({ media }) => dueReminder(media, today));
     return reminder && { ...reminder, url: `${url}/?project=${due.length > 1 ? ALL : due[0].project.id}#timeline` };
   }
 

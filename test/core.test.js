@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combineSorted, swapGroups } from '../core/carousels.js';
 import { addDays, isDay } from '../core/days.js';
-import { cleanEntry, isLate, newProject, openPlan, projectName, setEntry } from '../core/plan.js';
+import { cleanEntry, isDue, isLate, newProject, projectName, setEntry } from '../core/plan.js';
 import { carouselWarnings } from '../core/platforms.js';
-import { publishCheck } from '../core/publishing.js';
+import { check, filesToMeasure } from '../core/publishing.js';
 import { dueReminder, newReminder, shouldRemind } from '../core/schedule.js';
+import { byPlatformAndDay, datedPosts, daysAround, latePosts, waitingItems } from '../core/timeline.js';
+import { openPlan } from '../core/upgrade.js';
 
 const at = '2026-03-10T09:30:00.000Z';
 const slides = (images, videos = 0) => [...Array(images).fill({ kind: 'image' }), ...Array(videos).fill({ kind: 'video' })];
@@ -112,9 +114,46 @@ test('publishing: too many slides, a file that can’t be read, and publishing t
   const files = Array.from({ length: 21 }, (_, i) => ({ path: `/${i}`, name: `${i}.jpg`, kind: 'image' }));
   const item = { slides: files, missing: 0, sorted: { instagram: { link: 'https://www.instagram.com/p/1/' } } };
   const sizes = new Map(files.map((f) => [f.path, { width: 100, height: 100, duration: 0 }]));
-  const { problems, notes } = publishCheck(item, 'instagram', account, sizes);
+  const { problems, notes } = check(item, 'instagram', account, sizes);
   assert.deepEqual(problems, ['Instagram allows 20 slides. Take out 1.']);
   assert.match(notes[0], /already published to Instagram/);
   sizes.set('/3', null);
-  assert.ok(publishCheck(item, 'instagram', account, sizes).problems.includes('One of the images could not be read.'));
+  assert.ok(check(item, 'instagram', account, sizes).problems.includes('One of the images could not be read.'));
+});
+
+test('drafts: what TikTok takes, and which files have to be measured for each platform', () => {
+  const account = { connected: true, canSend: true, user: 'me' };
+  const video = { path: '/v.mp4', name: 'v.mp4', kind: 'video', size: 1e6, sorted: { tiktok: {} } };
+  const photo = { path: '/a.jpg', name: 'a.jpg', kind: 'image', size: 1e6, sorted: { tiktok: {} } };
+  const problems = (item, size, who = account) => check(item, 'tiktok', who, new Map([[item.path, size]])).problems;
+  assert.deepEqual(problems(video, { width: 1080, height: 1920, duration: 30 }), []);
+  assert.deepEqual(problems(video, null), ['This video could not be read.']);
+  assert.match(problems(video, { width: 1080, height: 1920, duration: 601 })[0], /up to 10 minutes/);
+  assert.match(problems(photo)[0], /only takes videos/);
+  assert.match(problems(video, { width: 1080, height: 1920, duration: 30 }, { connected: false })[0], /Log in to TikTok/);
+  const measured = (item) => ['instagram', 'tiktok', 'facebook'].map((p) => filesToMeasure(item, p).map((f) => f.name).join());
+  assert.deepEqual(measured(video), ['v.mp4', 'v.mp4', '']);
+  assert.deepEqual(measured({ slides: [photo, video] }), ['a.jpg,v.mp4', '', '']);
+});
+
+test('the timeline: every date is a post, and the days reach all of them', () => {
+  const on = (date, posted = null) => ({ date, posted });
+  const items = [
+    { name: 'a', sorted: { tiktok: on('2026-03-09'), facebook: on('2026-03-12') } },
+    { name: 'b', sorted: { tiktok: on('2026-03-09', at), instagram: on(null) } },
+    { name: 'c', sorted: { facebook: on('2026-03-01') } },
+    { name: 'd', sorted: {} },
+  ];
+  const says = ({ item, platform, date }) => `${item.name} ${platform} ${date}`;
+  const posts = datedPosts(items);
+  assert.deepEqual(posts.map(says), ['a tiktok 2026-03-09', 'a facebook 2026-03-12', 'b tiktok 2026-03-09', 'c facebook 2026-03-01']);
+  assert.deepEqual(latePosts(posts, '2026-03-10').map(says), ['c facebook 2026-03-01', 'a tiktok 2026-03-09'], 'longest ago first, without what was posted');
+  assert.deepEqual(waitingItems(items).map((m) => m.name), ['b']);
+  assert.deepEqual(byPlatformAndDay(posts).get('tiktok 2026-03-09').map((m) => m.name), ['a', 'b']);
+  const span = (list, today) => { const days = daysAround(list, today, { before: 2, after: 3, room: 1 }); return [days[0], days.at(-1), days.length]; };
+  assert.deepEqual(span([], '2026-03-10'), ['2026-03-08', '2026-03-13', 6]);
+  assert.deepEqual(span(posts, '2026-03-10'), ['2026-03-01', '2026-03-13', 13]);
+  assert.deepEqual(span(posts, '2026-03-04'), ['2026-03-01', '2026-03-13', 13]);
+  assert.deepEqual(['2026-03-09', '2026-03-10', '2026-03-11'].map((day) => isDue(on(day), '2026-03-10')), [true, true, false]);
+  assert.equal(isDue(on('2026-03-09', at), '2026-03-10'), false);
 });

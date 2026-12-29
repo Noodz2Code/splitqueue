@@ -1,10 +1,10 @@
 // Adding and removing folders, and the planned files that can’t be found.
 import { names, plural } from '../../core/platforms.js';
-import { $, h, notice, toast } from './dom.js';
+import { $, errorLine, h, notice, toast } from './dom.js';
 import { go, projectName, ui } from './state.js';
 import { api, apply } from './sync.js';
 
-function addError(message) { $('add-error').textContent = message || ''; $('add-error').hidden = !message; }
+const addError = errorLine('add-error');
 export function openFolders() { addError(''); if (!$('folders').open) $('folders').showModal(); }
 /** For when the folder picker is no help. */
 function pasteFolder(error) { openFolders(); addError(error); $('path').focus(); }

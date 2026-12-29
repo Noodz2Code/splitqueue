@@ -2,12 +2,14 @@
 import { isHeic, measure } from '../adapters/media.js';
 import { UserError } from '../core/errors.js';
 import { dayKey } from '../core/days.js';
-import { postedEntry, setCaption } from '../core/plan.js';
-import { draftCheck, filesOf, publishCheck } from '../core/publishing.js';
+import { postedEntry, sentEntry, setCaption } from '../core/plan.js';
+import { isDraft } from '../core/platforms.js';
+import { check, filesToMeasure } from '../core/publishing.js';
 
 let runs = 0; // counts every publish, so the page can tell a new one from the last one of the same item
 
-export function createPublishing({ store: { plan, save }, library, mediaCache, meta, tiktok }) {
+/** publishers: platform -> the adapter that sends things there. */
+export function createPublishing({ store: { plan, save }, library, mediaCache, publishers }) {
   // `${itemId} ${platform}` -> { run, project, id, name, platform, status: working | done | failed, step, error, link }
   const jobs = new Map();
 
@@ -38,15 +40,13 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
   }
 
   async function inspect(item, platform) {
-    if (platform === 'tiktok') return draftCheck(item, tiktok.status(plan.id), item.kind === 'video' ? await measure(item.path).catch(() => null) : null);
+    if (!Object.hasOwn(publishers, platform)) throw new UserError('Unknown platform.');
     const sizes = new Map();
-    if (platform === 'instagram') {
-      await Promise.all(filesOf(item).map(async (f) => sizes.set(f.path, await measure(f.path).catch(() => null))));
-    }
-    return publishCheck(item, platform, meta.status(plan.id), sizes);
+    await Promise.all(filesToMeasure(item, platform).map(async (f) => sizes.set(f.path, await measure(f.path).catch(() => null))));
+    return check(item, platform, publishers[platform].status(plan.id), sizes);
   }
 
-  const check = async (id, platform) => inspect(await publishable(await library.findItem(id)), platform);
+  const checkById = async (id, platform) => inspect(await publishable(await library.findItem(id)), platform);
 
   /** Starts publishing and returns. The progress is in jobs(). */
   async function start({ id, platform, caption }) {
@@ -65,20 +65,18 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
     jobs.set(key, job);
     saveCaption(item, text);
     save();
-    const step = (now) => { job.step = now; };
-    finish(job, item, platform === 'tiktok' ? tiktok.sendDraft(plan.id, ready.path, step) : meta.publish(plan.id, ready, platform, text, step));
+    finish(job, item, publishers[platform].send({ project: plan.id, item: ready, platform, caption: text, step: (now) => { job.step = now; } }));
   }
 
-  async function finish(job, item, publishing) {
+  async function finish(job, item, sending) {
     try {
-      const link = await publishing;
+      const link = await sending;
       Object.assign(job, { status: 'done', link });
       const entries = entriesOf(item);
       if (!entries) return; // its carousel was merged into another one while it was publishing
       const now = new Date();
-      // A draft in the TikTok inbox isn't posted yet. The user does that, and ticks Posted.
-      if (job.platform === 'tiktok') entries.tiktok = { ...entries.tiktok, sent: now.toISOString() };
-      else entries[job.platform] = postedEntry(entries[job.platform], { link, today: dayKey(now), at: now.toISOString() });
+      const change = isDraft(job.platform) ? sentEntry : postedEntry;
+      entries[job.platform] = change(entries[job.platform], { link, today: dayKey(now), at: now.toISOString() });
       save();
     } catch (e) {
       if (!(e instanceof UserError)) console.error(e);
@@ -87,7 +85,7 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
   }
 
   return {
-    check, start,
+    check: checkById, start,
     jobs: () => [...jobs.values()],
     /** Whether this item, or anything at all, is being published. */
     isBusy: (id) => [...jobs.values()].some((j) => (!id || j.id === id) && j.status === 'working'),
