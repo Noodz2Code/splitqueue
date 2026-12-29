@@ -7,8 +7,8 @@ import { platformsOf } from '../../core/plan.js';
 
 const STEPS = [
   ['Add a folder', 'You’ll see every video and picture in it. splitqueue never changes your files.'],
-  ['Choose platforms', 'Click Instagram, TikTok or Facebook under anything you want to post.'],
-  ['Pick a day', 'In the Calendar, drag it onto a day. Click the time on its card to change it.'],
+  ['Choose platforms', 'In the Library, click Instagram, TikTok or Facebook under anything you want to post.'],
+  ['Set a date', 'In the Calendar, drag it onto a day or click Set date.'],
 ];
 
 const remember = (value) => localStorage.setItem('guide', value);

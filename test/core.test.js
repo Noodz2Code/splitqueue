@@ -254,6 +254,8 @@ test('a failed post is overdue on any day, and has its own place among what’s 
   assert.equal(isLate({ ...failed, posted: at }, '2026-03-10'), false);
   const item = { id: 'a', name: 'a', sorted: { facebook: failed, instagram: planned('2026-03-20', '18:00'), tiktok: planned('2026-03-20', '09:00') } };
   assert.deepEqual(openPosts([item]).map((p) => [p.time, p.failed, p.platforms.join()]), [['09:00', false, 'tiktok'], ['18:00', false, 'instagram'], ['18:00', true, 'facebook']]);
+  const both = { id: 'b', sorted: { facebook: { date: '2026-03-11', time: '18:00', scheduled: true }, instagram: { date: '2026-03-11', time: '18:00' } } };
+  assert.deepEqual(openPosts([both]).map((p) => [p.scheduled, p.platforms.join()]).sort(), [[false, 'instagram'], [true, 'facebook']]); // only one of them goes out by itself
   assert.deepEqual(dueReminder([{ name: 'a', sorted: { facebook: { ...failed, date: '2026-03-10' } } }], '2026-03-10').lines, ['Overdue: a (Facebook)'], 'said once');
   const say = failedReminder([{ name: 'a.jpg', platform: 'facebook', reason: 'No.' }]);
   assert.deepEqual(say, { title: 'A post didn’t go out as planned', lines: ['a.jpg (Facebook): No.'] });

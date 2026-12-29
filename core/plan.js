@@ -44,15 +44,15 @@ export function projectName(projects, typed, id) {
 
 export const platformsOf = (item) => KEYS.filter((p) => item.sorted[p]);
 export const undated = (item) => platformsOf(item).filter((p) => !item.sorted[p].date);
-/** What's still to be posted, soonest first, as { item, date, time, failed, platforms }. Platforms with the same date and time go together. */
+/** What's still to be posted, soonest first, as { item, date, time, failed, scheduled, platforms }. Platforms with the same date and time, and just as far, go together. */
 export function openPosts(items) {
   const posts = new Map();
   for (const item of items) {
     for (const p of platformsOf(item)) {
-      const { date, time, posted, failed } = item.sorted[p];
+      const { date, time, posted, failed, scheduled } = item.sorted[p];
       if (!date || posted) continue;
-      const key = `${date} ${time} ${Boolean(failed)} ${item.id}`;
-      if (!posts.has(key)) posts.set(key, { item, date, time, failed: Boolean(failed), platforms: [] });
+      const key = `${date} ${time} ${Boolean(failed)} ${Boolean(scheduled)} ${item.id}`;
+      if (!posts.has(key)) posts.set(key, { item, date, time, failed: Boolean(failed), scheduled: Boolean(scheduled), platforms: [] });
       posts.get(key).platforms.push(p);
     }
   }

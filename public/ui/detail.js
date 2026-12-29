@@ -3,7 +3,7 @@
 import { KEYS } from '../../core/platforms.js';
 import { captionLength, captionOf, captionPart, saveCaptions } from './captions.js';
 import { ungroup } from './carousels.js';
-import { $, fmtDay, fmtFull, h } from './dom.js';
+import { $, chevron, fmtDay, fmtFull, h } from './dom.js';
 import { closedTo, openedFrom, stepped } from './motion.js';
 import { platformRow, sameDay } from './rows.js';
 import { carouselName, slidesPart } from './slides.js';
@@ -59,9 +59,9 @@ export function closeDetail() {
 
 /** Previous and Next, and where you are. */
 function steps() {
-  const move = (label, by) => h('button', { type: 'button', class: 'btn', disabled: !beside(by), title: by < 0 ? 'Left arrow key' : 'Right arrow key', 'data-key': `step-${label}`, onclick: () => step(by) }, label);
+  const move = (label, by) => h('button', { type: 'button', class: 'btn icon-only', disabled: !beside(by), 'aria-label': label, title: `${label} (${by < 0 ? 'left' : 'right'} arrow key)`, 'data-key': `step-${label}`, onclick: () => step(by) }, chevron(by < 0 ? 'left' : 'right'));
   const at = ui.queue.indexOf(ui.selected);
-  return at < 0 || ui.queue.length < 2 ? [] : [h('span', { class: 'place' }, `${at + 1} of ${ui.queue.length}`), move('Previous', -1), move('Next', 1)];
+  return at < 0 || ui.queue.length < 2 ? [] : [move('Previous', -1), move('Next', 1), h('span', { class: 'place' }, `${at + 1} of ${ui.queue.length}`)];
 }
 
 /** Everything behind the pop-up is out of reach while it's open, except messages and their Undo button. */
@@ -71,9 +71,15 @@ function showPopup(open) {
 }
 $('backdrop').addEventListener('click', closeDetail);
 
-const title = (item) => h('div', { class: 'detail-head' }, h('h2', { id: 'detail-title', dir: 'auto' }, item.name),
-  h('div', { class: 'steps' }, steps()),
-  h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close'));
+/** Where the file comes from. */
+const fileLine = (item) => h('p', { class: 'file' },
+  inAll() && [h('a', { href: `/?project=${projectOf(item.id)}#calendar` }, projectName(projectOf(item.id))), ' · '],
+  h('span', { title: fmtFull(item.created) }, `Created ${fmtDay(item.created)}`), ' · ',
+  h('span', { title: item.folder }, folderName(item.folder)));
+
+const title = (item) => h('div', { class: 'detail-head' }, h('div', { class: 'steps' }, steps()),
+  h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close'),
+  h('h2', { id: 'detail-title', dir: 'auto' }, item.name), fileLine(item));
 
 /** The picture or the player. */
 function mediaPart(file, src) {
@@ -86,19 +92,12 @@ function mediaPart(file, src) {
   return box;
 }
 
-/** Where the file comes from. */
-const fileLine = (item) => h('p', { class: 'file' },
-  inAll() && [h('a', { href: `/?project=${projectOf(item.id)}#calendar` }, projectName(projectOf(item.id))), ' · '],
-  h('span', { title: fmtFull(item.created) }, `Created ${fmtDay(item.created)}`), ' · ',
-  h('span', { title: item.folder }, folderName(item.folder)));
-
 const body = (item) => [
   isGroup(item) && slidesPart(item),
   captionPart(item),
   h('ul', { class: 'status' }, KEYS.map((p) => platformRow(item, p))),
   sameDay(item),
   isGroup(item) && carouselName(item),
-  fileLine(item),
   isGroup(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel'),
 ].flat().filter(Boolean);
 

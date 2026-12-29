@@ -17,7 +17,7 @@ import { refresh } from './ui/sync.js';
 import './ui/theme.js';
 
 const POLL_MS = 10000;
-const CLOCK_MS = 60000; // how often the calendar's line for now moves
+const CLOCK_MS = 60000; // how often the calendar's line for now moves, and the start page counts down
 
 connect({ render, go, select, redrawDetail: renderDetail });
 
@@ -80,6 +80,10 @@ function draw() {
   if (focusKey && document.activeElement?.dataset?.key !== focusKey) document.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 
+$('skip').addEventListener('click', (e) => {
+  e.preventDefault(); // the address says which page this is
+  ($('main').querySelector(':is(.card, .tile, .workspace) :is(button:not([tabindex="-1"]), a, input)') || $('main')).focus();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return;
   if (ui.drag) endDrag(false);
@@ -108,5 +112,5 @@ function openFromAddress() {
   if (ui.state && find(id)) select(id);
 }
 setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
-setInterval(() => { if (ui.state && ui.view === 'calendar' && !document.hidden && !ui.drag && !ui.pointerDown) render(); }, CLOCK_MS);
+setInterval(() => { if (ui.state && (atHome() || ui.view === 'calendar') && !document.hidden && !ui.drag && !ui.pointerDown) render(); }, CLOCK_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

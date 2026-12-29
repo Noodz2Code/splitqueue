@@ -17,7 +17,7 @@ The first time, splitqueue shows these steps as you go. They go away after your 
 1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
 2. **Sort.** Switch on any number of platforms under each item, or select several items and sort them together.
 3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, caption and posted marks.
-4. **Set dates and times.** In the Calendar, drag an item from **To plan** onto a day. It's planned for every platform it's waiting on, at the last time you picked, or 18:00 the first time. Click the time on its card to change it. Drag a card to another day to move it, or back to **To plan** to clear its date.
+4. **Set dates and times.** In the Calendar, drag an item from **To plan** onto a day, or click **Set date** on its card. Dragging plans it for every platform it's waiting on, at the last time you picked, or 18:00 the first time. Click the time on its card to change it. Drag a card to another day to move it, or back to **To plan** to clear its date.
 5. **Catch up on overdue posts.** Anything past its date and not marked posted turns orange and is listed at the top left of the Calendar. Tick **Posted**, or drag it to a new day.
 6. **Publish, schedule or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). There you can let it go out at its date and time, or publish it now. **Send to TikTok** puts a video in your TikTok inbox as a draft, which you post from the TikTok app. For anything you post yourself, tick **Posted** on its card, which shows from the day it's due.
 
@@ -25,6 +25,8 @@ The first time, splitqueue shows these steps as you go. They go away after your 
 
 It shows one week, Monday to Sunday, with each day's posts in order of time. The yellow line in today's column is the time right now.
 
+- **While you drag,** the posts of the day under the card move apart, so you see where it will be and at what time.
+- **Scheduled** on a card means it goes out by itself. A check at the top of a day means all its posts are posted.
 - **Another week:** use the arrows, or click the dates beside them to pick a day. **Today** comes back.
 - **Dragging to another week:** hold the card over an arrow, or against the side of the calendar, until the week changes.
 - **One card for several platforms:** an item that goes out everywhere at the same moment is one card, with an icon for each platform. Moving it moves all of them. To give one platform its own date or time, click the item and change it there. It then gets a card of its own.
@@ -60,7 +62,7 @@ Click **Select** at the top left of the Library or Calendar. A click anywhere on
 
 ## Workspaces
 
-splitqueue opens on **Select workspace**. **Next up** below it lists what's overdue and what's coming, from every workspace. Click one to open it. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. To rename or delete one, use the **⋯** button on it. The button beside the splitqueue name switches to another workspace, and can add, rename and delete them too. Click the splitqueue name to go back to the start page.
+splitqueue opens on **Select workspace**. **Next up** below it lists what's overdue and what's coming, from every workspace. The first post still to come is shown larger, with how long it still takes. Click one to open it. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. To rename or delete one, use the **⋯** button on it. The button beside the splitqueue name switches to another workspace, and can add, rename and delete them too. Click the splitqueue name to go back to the start page.
 
 - **All workspaces** is one calendar of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
 - **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
