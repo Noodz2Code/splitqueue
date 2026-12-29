@@ -29,6 +29,7 @@ export const moreIcon = () => icon('M3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm
 /** The splitqueue mark: posts at different places in the week. */
 export const queueIcon = () => icon('M2 2h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM6 6.5h8a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM4 11h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z', '0 0 16 16');
 export const warnIcon = () => icon('M8 1.5 15.2 14H.8zM7.2 6v4h1.6V6zm0 5v1.6h1.6V11z', '0 0 16 16');
+export const clockIcon = () => icon('M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6zM7.2 4.5v4l2.9 1.8.8-1.3-2.1-1.3V4.5z', '0 0 16 16');
 export const playIcon = () => icon('M4 2.5v11l9-5.5z', '0 0 16 16');
 export const stackIcon = () => icon('M2 5h9v9H2zM5 2h9v9h-2V4H5z', '0 0 16 16');
 
@@ -47,6 +48,8 @@ const fmt = (opts) => { const f = new Intl.DateTimeFormat(undefined, opts); retu
 export const fmtDay = fmt({ day: 'numeric', month: 'short' });
 export const fmtWeekday = fmt({ weekday: 'short' });
 export const fmtTime = fmt({ timeStyle: 'short' });
+/** A time of day such as '18:00', the way this computer writes it. */
+export const fmtClock = (time) => fmtTime(new Date(`2000-01-01T${time}`));
 export const fmtFull = fmt({ dateStyle: 'full', timeStyle: 'short' });
 
 /** Copies text and says so on the button. Resolves to false if the browser refuses. */

@@ -4,9 +4,9 @@ import { platformsOf, undated } from '../../core/plan.js';
 import { KEYS, names, PLATFORMS, plural } from '../../core/platforms.js';
 import { byPlatformAndDay, datedPosts, daysAround, latePosts, waitingItems } from '../../core/timeline.js';
 import { setDates, setPosted } from './actions.js';
-import { brandIcon, fmtDay, fmtTime, fmtWeekday, h } from './dom.js';
+import { brandIcon, clockIcon, fmtClock, fmtDay, fmtWeekday, h } from './dom.js';
 import { startCardDrag } from './drag.js';
-import { about, brands, button, dateInput, filterBar, flag, layoutBar, nameButton, postedBox, sizeSlider, thumb, warningText } from './parts.js';
+import { about, brands, button, dateInput, entryName, filterBar, flag, layoutBar, nameButton, postedBox, sizeSlider, thumb, warningText } from './parts.js';
 import { cardKey, donePicking, keepPicked, pickAll, pickBar, pickButton, pickCircle, pickedCards } from './picking.js';
 import { guideStrip } from './guide.js';
 import { openReminder } from './reminder.js';
@@ -34,7 +34,9 @@ function card(item, platforms, dated, inLate) {
 
   const name = nameButton(item, slot);
   const project = inAll() && projectName(projectOf(item.id));
-  const when = late && h('span', { class: 'when' }, inLate ? [brands(platforms), fmtDay(dayDate(entry.date))] : 'Overdue');
+  const when = late && h('span', { class: 'when' }, inLate ? [brands(platforms), `${fmtDay(dayDate(entry.date))}${entry.failed ? ', failed' : ''}`] : entry.failed ? 'Failed' : 'Overdue');
+  const clock = platform && entry.time && !entry.posted && !inLate
+    && h('span', { class: 'clock', title: entry.scheduled ? 'Scheduled. It goes out by itself.' : 'Not scheduled' }, entry.scheduled && clockIcon(), fmtClock(entry.time));
   const posted = platform && postedBox(item, platform, inLate ? 'late' : 'card');
   if (posted) posted.inert = Boolean(ui.picking); // a click on it picks the card too
 
@@ -42,18 +44,18 @@ function card(item, platforms, dated, inLate) {
     class: classes.filter(Boolean).join(' '), 'aria-label': cardSays(item, platform), 'data-id': item.id, 'data-pick': key,
     onmouseenter: link(true), onmouseleave: link(false), onpointerdown: (e) => startCardDrag(e, item, platforms),
   },
-  h('div', { class: 'frame' }, thumb(item, slot), !list && about(item, name), flag(warningText(item, platforms)),
+  h('div', { class: 'frame' }, thumb(item, slot), !list && about(item, name), flag([...(entry?.failed ? [entry.failed] : []), ...warningText(item, platforms)]),
     pickCircle(key, platform ? `${item.name} on ${PLATFORMS[platform]}` : item.name)),
-  h('div', { class: 'info' }, list && name, inAll() && h('span', { class: 'from', title: project }, project), list && when, !platform && brands(platforms),
-    !list && (posted || when) && h('div', { class: 'state' }, posted, when)),
+  h('div', { class: 'info' }, list && name, inAll() && h('span', { class: 'from', title: project }, project), list && clock, list && when, !platform && brands(platforms),
+    !list && (posted || when) && h('div', { class: 'state' }, posted, clock, when)),
   list && posted);
 }
 
 /** A card for someone who can't see which row and column it's in. */
 function cardSays(item, platform) {
   if (!platform) return `${item.name}, no date yet for ${names(undated(item))}`;
-  const { date, posted } = item.sorted[platform];
-  return `${item.name}, ${PLATFORMS[platform]}, ${fmtDay(dayDate(date))}${posted ? ', posted' : isOverdue(item.sorted[platform]) ? ', overdue' : ''}`;
+  const entry = item.sorted[platform];
+  return `${item.name}, ${PLATFORMS[platform]}, ${entry.posted ? `${fmtDay(dayDate(entry.date))}, posted` : entryName(entry)}`;
 }
 
 export function timelinePage() {
@@ -142,7 +144,7 @@ function latePart(late) {
   if (!late.length) return null;
   return h('section', { class: 'late', 'aria-label': 'Overdue' },
     h('div', { class: 'tray-head' }, h('h2', {}, `Overdue (${late.length})`), allOf('overdue', late.map((post) => cardKey(post.item, post.platform))),
-      h('p', {}, 'Tick Posted, or move it to a new day.')),
+      h('p', {}, late.some((post) => post.failed) ? 'Publish it now, tick Posted, or move it to a new day.' : 'Tick Posted, or move it to a new day.')),
     h('div', { class: 'late-list' }, late.map((post) => card(post.item, [post.platform], true, true))));
 }
 
@@ -174,7 +176,7 @@ function timelineBar() {
 function reminderButton() {
   const { time, error } = ui.state.reminder || {};
   return h('button', { type: 'button', class: 'btn quiet', 'data-key': 'reminder', title: error || 'A daily desktop notification of what’s due', onclick: openReminder },
-    error ? 'Reminder failed' : time ? `Reminder ${fmtTime(new Date(`2000-01-01T${time}`))}` : 'Reminder off');
+    error ? 'Reminder failed' : time ? `Reminder ${fmtClock(time)}` : 'Reminder off');
 }
 
 export const dayWidth = () => document.querySelector('.date')?.offsetWidth || 0;

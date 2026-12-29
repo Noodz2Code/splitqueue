@@ -12,13 +12,19 @@
 //   removed: { filePath: { platform: entry } }, what a platform held when it was switched off, so switching it on restores it
 //   files: { filePath: { size, mtime, ino, mark } }, how to recognise a planned file after it's renamed or moved
 // }
-// An entry is { date: 'YYYY-MM-DD' | null, posted: isoDate | null, link?, sent? }. A platform having one means the file is
-// sorted to it. Each platform has its own date and posted mark. sent is when it went to the TikTok inbox as a draft.
-import { isDay } from './days.js';
+// An entry is { date: 'YYYY-MM-DD' | null, time?: 'HH:MM', posted: isoDate | null, link?, sent?, scheduled?, sending?, failed? }.
+// A platform having one means the file is sorted to it. Each platform has its own date, time and posted mark. Everything
+// with a date that isn't posted yet has a time.
+//   sent       when it went to the TikTok inbox as a draft
+//   scheduled  true: it's sent by itself at its date and time, see services/scheduling.js
+//   sending    true: it's being sent right now, so if it's still there after a restart, nobody knows whether it went out
+//   failed     why a scheduled one didn't go out
+import { isDay, isTime, momentOf } from './days.js';
 import { UserError } from './errors.js';
 import { KEYS } from './platforms.js';
 
 const TWO_YEARS = 2 * 366 * 864e5;
+export const DEFAULT_TIME = '18:00'; // for a date that comes without one
 export const isEmpty = (o) => !o || !Object.keys(o).length;
 
 /** What a page can show instead of one project: every project together, or the start page where you select one. */
@@ -38,21 +44,26 @@ export function projectName(projects, typed, id) {
 
 export const platformsOf = (item) => KEYS.filter((p) => item.sorted[p]);
 export const undated = (item) => platformsOf(item).filter((p) => !item.sorted[p].date);
-/** What's still to be posted, soonest first, as { item, date, platforms }. Platforms with the same date go together. */
+/** What's still to be posted, soonest first, as { item, date, time, failed, platforms }. Platforms with the same date and time go together. */
 export function openPosts(items) {
   const posts = new Map();
   for (const item of items) {
     for (const p of platformsOf(item)) {
-      const { date, posted } = item.sorted[p];
+      const { date, time, posted, failed } = item.sorted[p];
       if (!date || posted) continue;
-      const key = `${date} ${item.id}`;
-      if (!posts.has(key)) posts.set(key, { item, date, platforms: [] });
+      const key = `${date} ${time} ${Boolean(failed)} ${item.id}`;
+      if (!posts.has(key)) posts.set(key, { item, date, time, failed: Boolean(failed), platforms: [] });
       posts.get(key).platforms.push(p);
     }
   }
-  return [...posts.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return [...posts.values()].sort(byTime);
 }
-export const isLate = ({ date, posted }, today) => Boolean(date) && !posted && date < today;
+/** Sorts things with a date and a time, soonest first. */
+export const byTime = (a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`);
+/** Its day is over, or it was scheduled and didn't go out. */
+export const isLate = ({ date, posted, failed }, today) => Boolean(date) && !posted && (Boolean(failed) || date < today);
+/** Whether its date and time are still to come. */
+export const isAhead = ({ date, time }, now) => Boolean(date && time) && momentOf(date, time) > now;
 /** Whether it should go out today, or should have already. */
 export const isDue = ({ date, posted }, today) => Boolean(date) && !posted && date <= today;
 
@@ -60,16 +71,24 @@ export const isDue = ({ date, posted }, today) => Boolean(date) && !posted && da
 
 const cleanLink = (link) => (/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(link || '') ? link : undefined);
 
-/** Checks one platform entry from the page: null (not sorted there) or { date, posted, link, sent }. */
+/** An entry without anything about sending it, for when that's over or no longer holds. */
+export function settled({ scheduled, sending, failed, ...entry }) { return entry; }
+
+/** Checks one platform entry from the page: null (not sorted there), or an entry. One that's posted, or whose time has passed, isn't scheduled any more. */
 export function cleanEntry(value, now) {
   if (value === null) return null;
-  const { date = null, posted = null, link, sent } = value || {};
+  const { date = null, time, posted = null, link, sent, scheduled, failed } = value || {};
   if (date !== null) {
     if (!isDay(date)) throw new UserError('That is not a valid date.');
     if (Math.abs(Date.parse(date) - now) > TWO_YEARS) throw new UserError('Pick a date within two years of today.');
   }
   if (posted !== null && Number.isNaN(Date.parse(posted))) throw new UserError('That is not a valid posted time.');
-  return { date, posted, link: cleanLink(link), ...(sent && !Number.isNaN(Date.parse(sent)) && { sent: String(sent) }) };
+  if (time != null && !isTime(time)) throw new UserError('That is not a valid time.');
+  const entry = { date, posted, link: cleanLink(link), ...(sent && !Number.isNaN(Date.parse(sent)) && { sent: String(sent) }) };
+  if (date && (time || !posted)) entry.time = time || DEFAULT_TIME;
+  if (scheduled === true && !posted && isAhead(entry, now)) entry.scheduled = true;
+  else if (failed && date && !posted) entry.failed = String(failed).slice(0, 500);
+  return entry;
 }
 
 export const cleanCaption = (text) => String(text || '').trim().slice(0, 60000);
@@ -89,12 +108,16 @@ export function setEntry(plan, { group, file }, platform, entry, restore) {
   const sorted = group ? group.sorted : (plan.items[file] ||= {});
   const removed = group ? (group.removed ||= {}) : (plan.removed[file] ||= {});
   if (entry) {
+    const old = sorted[platform];
+    // An Undo from before it went out, or failed to, mustn't schedule it once more.
+    if (entry.scheduled && old && (old.failed || old.link !== entry.link || old.sent !== entry.sent)) delete entry.scheduled;
     sorted[platform] = (restore && removed[platform]) || entry;
     delete removed[platform];
   } else {
     // One click takes an item off a platform, so its date and posted mark are kept for when it goes back on.
+    // It isn't scheduled any more, so switching it on again can't publish anything.
     const { date, posted, link, sent } = sorted[platform] || {};
-    if (date || posted || link || sent) removed[platform] = sorted[platform];
+    if (date || posted || link || sent) removed[platform] = settled(sorted[platform]);
     delete sorted[platform];
   }
   if (!group && isEmpty(sorted)) delete plan.items[file];
@@ -103,9 +126,12 @@ export function setEntry(plan, { group, file }, platform, entry, restore) {
 
 /** The entry of something that was just published. The planned date stays. Without one, the day it went out is the date. */
 export const postedEntry = (old, { link, today, at }) => (
-  { ...old, date: old?.date || today, posted: at, link: cleanLink(link) });
+  { ...settled(old || {}), date: old?.date || today, posted: at, link: cleanLink(link) });
 /** The entry of something that just went out as a draft. It isn't posted yet: the user does that, and ticks Posted. */
-export const sentEntry = (old, { at }) => ({ ...old, sent: at });
+export const sentEntry = (old, { at }) => ({ ...settled(old || {}), sent: at });
+export const sendingEntry = (old) => ({ ...settled(old), sending: true });
+/** What went wrong stays on the entry until it's sent again or gets another time. */
+export const failedEntry = (old, reason) => ({ ...settled(old), failed: reason });
 
 // ---------- files
 

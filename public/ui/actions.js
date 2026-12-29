@@ -4,10 +4,10 @@ import { openPosts } from '../../core/plan.js';
 import { names, PLATFORMS, plural } from '../../core/platforms.js';
 import { fmtDay, notice, undoable } from './dom.js';
 import { landed, ticked } from './motion.js';
-import { find, plainId, projectOf, render, today, ui } from './state.js';
+import { find, lastTime, momentName, plainId, projectOf, rememberTime, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
 
-/** Saves [{ id, platform, value }], where value is { date, posted }, or null to take the item off that platform. Resolves to true if it worked. */
+/** Saves [{ id, platform, value }], where value is an entry, see core/plan.js, or null to take the item off that platform. Resolves to true if it worked. */
 async function change(changes, message) {
   const before = changes.map(({ id, platform }) => ({ id, platform, value: find(id)?.sorted[platform] || null }));
   if (!changes.length) return;
@@ -20,9 +20,17 @@ async function change(changes, message) {
     apply(next);
     landed(new Set(changes.filter((c, i) => c.value?.date && c.value.date !== before[i].value?.date).map((c) => c.id)));
     ticked(new Set(changes.filter((c, i) => c.value?.posted && !before[i].value?.posted).map((c) => c.id)));
-    undoable(typeof message === 'function' ? message(next) : message, (text) => change(before, text));
+    const text = typeof message === 'function' ? message(next) : message;
+    undoable(['Undone', 'Redone'].includes(text) ? text : text + lostSchedules(changes, before), (again) => change(before, again));
     return true;
   } catch (e) { notice(e.message); render(); return false; }
+}
+
+/** Says it when something won't go out by itself any more, because it lost its date or was moved to a time that has passed. */
+function lostSchedules(changes, before) {
+  const lost = changes.filter(({ id, platform, value }, i) => before[i].value?.scheduled
+    && (!value?.date || (value.scheduled && !value.posted && !find(id)?.sorted[platform]?.scheduled))).length;
+  return !lost ? '' : changes.length === 1 ? '. It’s no longer scheduled' : `. ${lost} ${lost === 1 ? 'is' : 'are'} no longer scheduled`;
 }
 
 /** Turns a platform on for every given item, or off if they all have it already. */
@@ -42,16 +50,34 @@ export function toggleSort(ids, platform) {
 
 // cards: [{ item, platforms }], because an item can have another date on each platform.
 
-/** Puts every card on a day, or takes its date away when date is null. */
-export function setDates(cards, date) {
-  const moved = cards.map(({ item, platforms }) => ({ item, platforms: platforms.filter((p) => item.sorted[p] && item.sorted[p].date !== date) }))
-    .filter(({ platforms }) => platforms.length);
-  const what = moved.length === 1 ? moved[0].item.name : plural(moved.length, 'card');
-  const where = moved.length === 1 ? ` on ${names(moved[0].platforms)}` : '';
-  return change(moved.flatMap(({ item, platforms }) => platforms.map((p) => ({ id: item.id, platform: p, value: { ...item.sorted[p], date } }))),
-    date ? `${what} set for ${fmtDay(dayDate(date))}${where}` : `${what} ${moved.length === 1 ? 'has' : 'have'} no date${where}`);
+/** Puts every card on a day, or takes its date away when date is null. Without a time, each one keeps its own. A scheduled one stays scheduled. */
+export function setDates(cards, date, time) {
+  if (time) rememberTime(time);
+  const changes = cards.flatMap(({ item, platforms }) => platforms.filter((p) => item.sorted[p]).map((platform) => {
+    const { failed, ...entry } = item.sorted[platform]; // another time is another try
+    return { id: item.id, name: item.name, platform, value: { ...entry, date, time: date ? time || entry.time || lastTime() : null } };
+  })).filter(({ id, platform, value }) => {
+    const now = find(id).sorted[platform];
+    return now.date !== value.date || (time && now.time !== time);
+  });
+  const moved = [...new Set(changes.map((c) => c.id))];
+  const one = moved.length === 1;
+  const what = one ? changes[0].name : plural(moved.length, 'card');
+  const where = one ? ` on ${names(changes.map((c) => c.platform))}` : '';
+  const sameTime = date && new Set(changes.map((c) => c.value.time)).size === 1;
+  return change(changes.map(({ id, platform, value }) => ({ id, platform, value })), (next) => {
+    if (!date) return `${what} ${one ? 'has' : 'have'} no date${where}`;
+    const scheduled = changes.every((c) => next.media.find((m) => m.id === c.id)?.sorted[c.platform]?.scheduled);
+    return `${what} ${scheduled ? `${one ? 'is' : 'are'} now scheduled` : 'set'} for ${sameTime ? momentName(changes[0].value) : fmtDay(dayDate(date))}${where}`;
+  });
 }
-export const setDate = (item, platforms, date) => setDates([{ item, platforms }], date);
+export const setDate = (item, platforms, date, time) => setDates([{ item, platforms }], date, time);
+
+/** Keeps the date, but it doesn't go out by itself any more. */
+export function cancelSchedule(item, platform) {
+  const { scheduled, ...value } = item.sorted[platform];
+  return change([{ id: item.id, platform, value }], `${item.name} is no longer scheduled for ${PLATFORMS[platform]}`);
+}
 
 /** Marks every card posted, or not posted. */
 export function setPosted(cards, on) {

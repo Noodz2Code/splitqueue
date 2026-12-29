@@ -29,7 +29,7 @@ export function createReminders({ store: { plan, save }, projects, url }) {
       const reminder = await findDue();
       plan.reminder.last = dayKey(now);
       save();
-      if (reminder) await notify(reminder.title, reminder.lines, reminder.url);
+      if (reminder) await notify(reminder.title, reminder.lines, reminder.url, 'reminder');
       error = null;
     } catch (e) {
       error = e instanceof UserError ? e.message : 'The last reminder failed. Check the terminal running splitqueue.';
@@ -44,7 +44,7 @@ export function createReminders({ store: { plan, save }, projects, url }) {
 
   async function sendTest() {
     const reminder = await findDue() || { title: 'Reminders work', lines: ['Nothing is due or overdue right now.'], url };
-    await notify(reminder.title, reminder.lines, reminder.url);
+    await notify(reminder.title, reminder.lines, reminder.url, 'reminder');
     error = null;
   }
 

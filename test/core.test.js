@@ -1,12 +1,12 @@
 // The rules on their own: no server, files or clock, so these run in milliseconds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combineSorted, swapGroups } from '../core/carousels.js';
-import { addDays, isDay } from '../core/days.js';
-import { cleanEntry, isDue, isLate, newProject, projectName, setEntry } from '../core/plan.js';
+import { combineSorted, handDown, swapGroups, undoHandDown } from '../core/carousels.js';
+import { addDays, isDay, isTime, momentOf } from '../core/days.js';
+import { cleanEntry, isDue, isLate, newProject, openPosts, projectName, setEntry } from '../core/plan.js';
 import { carouselWarnings } from '../core/platforms.js';
 import { check, filesToMeasure } from '../core/publishing.js';
-import { dueReminder, newReminder, shouldRemind } from '../core/schedule.js';
+import { dueReminder, failedReminder, newReminder, scheduledWork, shouldRemind } from '../core/schedule.js';
 import { byPlatformAndDay, datedPosts, daysAround, latePosts, waitingItems } from '../core/timeline.js';
 import { openPlan } from '../core/upgrade.js';
 
@@ -156,4 +156,91 @@ test('the timeline: every date is a post, and the days reach all of them', () =>
   assert.deepEqual(span(posts, '2026-03-04'), ['2026-03-01', '2026-03-13', 13]);
   assert.deepEqual(['2026-03-09', '2026-03-10', '2026-03-11'].map((day) => isDue(on(day), '2026-03-10')), [true, true, false]);
   assert.equal(isDue(on('2026-03-09', at), '2026-03-10'), false);
+});
+
+// ---------- times and scheduled posts
+
+const noon = new Date(2026, 2, 10, 12, 0).getTime();
+const planned = (date, time, more) => ({ date, time, posted: null, ...more });
+
+test('a time comes with every date, also one that was saved without', () => {
+  assert.deepEqual(['00:00', '23:59', '24:00', '9:00', null].map(isTime), [true, true, false, false, false]);
+  assert.equal(momentOf('2026-03-10', '12:00'), noon);
+  assert.equal(cleanEntry({ date: '2026-03-12' }, noon).time, '18:00');
+  assert.equal(cleanEntry({ date: '2026-03-12', time: '07:30' }, noon).time, '07:30');
+  assert.equal('time' in cleanEntry({ date: null, time: '07:30' }, noon), false);
+  assert.equal('time' in cleanEntry({ date: '2026-03-09', posted: at }, noon), false, 'what was posted without a time stays that way');
+  assert.throws(() => cleanEntry({ date: '2026-03-12', time: '25:00' }, noon), { message: 'That is not a valid time.' });
+
+  const entries = { tiktok: { date: '2026-03-12', posted: null }, facebook: { date: '2026-03-09', posted: at }, instagram: { date: null, posted: null } };
+  const project = { ...newProject('a', 'A'), items: { '/a': entries }, groups: [{ id: 'g', files: [], sorted: structuredClone(entries) }], removed: { '/b': structuredClone(entries) } };
+  const [{ items, groups, removed }] = openPlan({ version: 3, projects: [project], reminder: {} }).projects;
+  for (const sorted of [items['/a'], groups[0].sorted, removed['/b']]) assert.deepEqual([sorted.tiktok.time, sorted.facebook.time, sorted.instagram.time], ['18:00', undefined, undefined]);
+});
+
+test('a post is only scheduled while its time is still to come and it isn’t posted', () => {
+  const scheduled = (entry) => cleanEntry({ ...entry, scheduled: true }, noon).scheduled;
+  assert.equal(scheduled(planned('2026-03-10', '12:01')), true);
+  assert.equal(scheduled(planned('2026-03-10', '12:00')), undefined);
+  assert.equal(scheduled(planned('2026-03-09', '18:00')), undefined);
+  assert.equal(scheduled(planned(null)), undefined);
+  assert.equal(scheduled({ ...planned('2026-03-12', '18:00'), posted: at }), undefined);
+  assert.equal(cleanEntry({ ...planned('2026-03-12', '18:00'), sending: true }, noon).sending, undefined, 'only the server says that');
+});
+
+test('switching a platform off and on, and a late Undo, never schedule anything', () => {
+  const plan = newProject('p', 'P');
+  const waiting = planned('2026-03-12', '18:00', { scheduled: true });
+  setEntry(plan, { file: '/a' }, 'facebook', { ...waiting });
+  setEntry(plan, { file: '/a' }, 'facebook', null);
+  setEntry(plan, { file: '/a' }, 'facebook', { date: null, posted: null }, true);
+  assert.deepEqual(plan.items['/a'].facebook, planned('2026-03-12', '18:00'));
+  setEntry(plan, { file: '/a' }, 'facebook', { ...waiting });
+  assert.equal(plan.items['/a'].facebook.scheduled, true, 'undoing Cancel schedule');
+  for (const since of [{ posted: at, link: 'https://www.facebook.com/1' }, { sent: at }, { failed: 'No' }]) {
+    plan.items['/a'].facebook = { ...planned('2026-03-12', '18:00'), ...since };
+    setEntry(plan, { file: '/a' }, 'facebook', { ...waiting });
+    assert.equal(plan.items['/a'].facebook.scheduled, undefined, Object.keys(since).join());
+  }
+});
+
+test('carousels: grouping and ungrouping scheduled items leaves nothing scheduled, and undo brings it back', () => {
+  const waiting = planned('2026-03-12', '18:00', { scheduled: true });
+  assert.deepEqual(combineSorted([{ kind: 'image', sorted: { facebook: waiting } }, { kind: 'image', sorted: {} }]).facebook, planned('2026-03-12', '18:00'));
+  assert.deepEqual(combineSorted([{ kind: 'carousel', sorted: { facebook: waiting } }, { kind: 'image', sorted: {} }]).facebook, planned('2026-03-12', '18:00'));
+  const plan = newProject('p', 'P');
+  plan.items['/a'] = { tiktok: { ...waiting } };
+  const group = { id: 'g', files: ['/a', '/b'], sorted: { facebook: { ...waiting } } };
+  const before = structuredClone(plan.items);
+  const old = handDown(plan, group, group.files);
+  assert.deepEqual(Object.values(plan.items).flatMap(Object.values).map((e) => [e.date, e.scheduled]), Array(3).fill(['2026-03-12', undefined]));
+  undoHandDown(plan, group, old, (file) => file);
+  assert.deepEqual(plan.items, before);
+});
+
+test('what the schedule has to do now', () => {
+  const plan = newProject('p', 'P');
+  const one = (time, more = { scheduled: true }) => ({ facebook: planned('2026-03-10', time, more) });
+  plan.items = {
+    '/later': one('12:01'), '/now': one('12:00'), '/old': one('11:58'), '/cut': one('11:58', { sending: true }), '/busy': one('11:58', { sending: true }),
+    '/plan': one('11:58', {}), '/hidden': one('12:00'),
+  };
+  plan.groups = [{ id: 'g', name: 'Set', files: ['/hidden', '/x'], sorted: { instagram: planned('2026-03-10', '12:00', { scheduled: true }) } }];
+  const work = (now) => scheduledWork(plan, now, ({ file }) => file === '/busy').map((w) => `${w.file || w.group.id} ${w.platform} ${w.state}`);
+  assert.deepEqual(work(noon), ['/now facebook due', '/old facebook missed', '/cut facebook interrupted', 'g instagram due']);
+  assert.ok(work(noon + 59999).includes('/now facebook due'), 'up to a minute is on time');
+  assert.ok(work(noon + 60000).includes('/now facebook missed'));
+});
+
+test('a failed post is overdue on any day, and has its own place among what’s next', () => {
+  const failed = planned('2026-03-20', '18:00', { failed: 'No' });
+  assert.equal(isLate(failed, '2026-03-10'), true);
+  assert.equal(isLate({ ...failed, posted: at }, '2026-03-10'), false);
+  const item = { id: 'a', name: 'a', sorted: { facebook: failed, instagram: planned('2026-03-20', '18:00'), tiktok: planned('2026-03-20', '09:00') } };
+  assert.deepEqual(openPosts([item]).map((p) => [p.time, p.failed, p.platforms.join()]), [['09:00', false, 'tiktok'], ['18:00', false, 'instagram'], ['18:00', true, 'facebook']]);
+  assert.deepEqual(dueReminder([{ name: 'a', sorted: { facebook: { ...failed, date: '2026-03-10' } } }], '2026-03-10').lines, ['Overdue: a (Facebook)'], 'said once');
+  assert.deepEqual(byPlatformAndDay(datedPosts([{ name: 'late', sorted: { tiktok: planned('2026-03-20', '18:00') } }, { name: 'early', sorted: { tiktok: planned('2026-03-20', '09:00') } }])).get('tiktok 2026-03-20').map((m) => m.name), ['early', 'late']);
+  const say = failedReminder([{ name: 'a.jpg', platform: 'facebook', reason: 'No.' }]);
+  assert.deepEqual(say, { title: 'A post didn’t go out as planned', lines: ['a.jpg (Facebook): No.'] });
+  assert.equal(failedReminder(Array(9).fill({ name: 'a', platform: 'tiktok', reason: 'x', project: 'Shop' })).lines.at(-1), 'and 4 more');
 });

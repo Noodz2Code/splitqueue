@@ -70,6 +70,7 @@ export function createHandler({ projects, reminders, meta, tiktok, mediaCache, t
     '/api/items': (body, { planning }) => planning.changeItems(body.changes),
     '/api/project': ({ name }, { project }) => projects.rename(project.id, name),
     '/api/publish': (body, { publishing }) => publishing.start(body),
+    '/api/schedule': (body, { publishing }) => publishing.schedule(body),
   };
 
   /** The addresses for logging in to a service. Its name is in /api/ first, and in /auth/ second. */

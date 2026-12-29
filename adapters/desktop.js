@@ -60,15 +60,15 @@ export async function openPrivately(url) {
 
 const openBrowser = (url) => run('xdg-open', [url]).catch((e) => console.error(e.message));
 const plain = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-let shown = null; // the notify-send behind the current notification, which runs until it's dismissed
+const shown = new Map(); // kind -> the notify-send behind its notification, which runs until it's dismissed
 
-/** Shows a notification that stays until it's dismissed. Clicking it opens url. */
-export function notify(title, lines, url) {
-  shown?.kill('SIGINT'); // closes an unread one, so they don't pile up
+/** Shows a notification that stays until it's dismissed. Clicking it opens url. One with a kind takes the place of the last of that kind, so they don't pile up. */
+export function notify(title, lines, url, kind) {
+  shown.get(kind)?.kill('SIGINT');
   return new Promise((resolve, reject) => {
     const child = spawn('notify-send', ['--app-name=splitqueue', '--icon=x-office-calendar', '--expire-time=0',
       '--action=default=Open', '--action=open=Open splitqueue', '--', title, lines.map(plain).join('\n')], { stdio: ['ignore', 'pipe', 'pipe'] });
-    shown = child;
+    if (kind) shown.set(kind, child);
     let clicked = '';
     let errors = '';
     child.stdout.on('data', (d) => { clicked += d; });
@@ -81,7 +81,7 @@ export function notify(title, lines, url) {
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (shown === child) shown = null;
+      if (shown.get(kind) === child) shown.delete(kind);
       if (/^(default|open)$/m.test(clicked)) openBrowser(url);
       if (code === 0) resolve();
       else reject(new UserError(`The desktop didn’t show the notification. ${errors.trim()}`.trim(), 500)); // no effect once it was shown

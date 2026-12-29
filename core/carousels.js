@@ -2,7 +2,7 @@
 // untouched while they're grouped, and ungrouping hands the carousel's dates, posted marks and caption down to each file.
 import { UserError } from './errors.js';
 import { KEYS } from './platforms.js';
-import { cleanCaption, cleanEntry, isEmpty, setCaption } from './plan.js';
+import { cleanCaption, cleanEntry, isEmpty, setCaption, settled } from './plan.js';
 
 const baseName = (file) => file.split(/[\\/]/).pop();
 export const withoutExtension = (name) => name.replace(/(.)\.[^.]*$/, '$1');
@@ -36,7 +36,10 @@ export function swapGroups(plan, remove, add, now) {
 /** The carousel that one in add takes the place of, if any. */
 export const replaced = (plan, remove, id) => plan.groups.find((g) => g.id === id && remove.includes(id));
 
-/** Gives a carousel's plan to its files, so taking it apart doesn't lose dates or posted marks. Returns what undo needs. */
+/**
+ * Gives a carousel's plan to its files, so taking it apart doesn't lose dates or posted marks. Returns what undo needs.
+ * None of them stays scheduled, because one post would become several.
+ */
 export function handDown(plan, group, files) {
   const before = {};
   for (const file of files) {
@@ -46,8 +49,9 @@ export function handDown(plan, group, files) {
     for (const [platform, entry] of Object.entries(group.sorted)) {
       const own = item[platform];
       if (own?.posted || (own && !entry.date && !entry.posted)) continue; // the file's own plan says more
-      item[platform] = { ...entry };
+      item[platform] = entry;
     }
+    for (const platform of Object.keys(item)) item[platform] = settled(item[platform]);
     const removed = { ...group.removed, ...plan.removed[file] };
     for (const platform of Object.keys(item)) delete removed[platform];
     if (isEmpty(item)) delete plan.items[file]; else plan.items[file] = item;
@@ -67,7 +71,7 @@ export function undoHandDown(plan, group, old, currentPath) {
   }
 }
 
-/** The plan for a new carousel made of these items, some of which may be carousels themselves. */
+/** The plan for a new carousel made of these items, some of which may be carousels themselves. It isn't scheduled, even if they were. */
 export function combineSorted(items) {
   const sorted = {};
   for (const p of KEYS) {
@@ -75,8 +79,8 @@ export function combineSorted(items) {
     const first = items[0].sorted[p];
     if (first?.posted && items.every((m) => m.sorted[p]?.posted === first.posted)) { sorted[p] = first; continue; }
     const entries = items.filter((m) => m.sorted[p])
-      .map(({ kind, sorted: { [p]: own } }) => (kind === 'carousel' ? own : { date: own.date, posted: null }));
-    if (entries.length) sorted[p] = entries.find((e) => e.date) || entries[0];
+      .map(({ kind, sorted: { [p]: own } }) => (kind === 'carousel' ? own : { date: own.date, posted: null, ...(own.time && { time: own.time }) }));
+    if (entries.length) sorted[p] = settled(entries.find((e) => e.date) || entries[0]);
   }
   return sorted;
 }

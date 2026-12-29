@@ -224,9 +224,17 @@
       <label for="caption">Caption for every platform</label>
       <textarea id="caption" rows="6" dir="auto"></textarea>
       <p class="field-note" id="caption-count"></p>
+      <div class="publish-when">
+        <label>Date <input type="date" id="publish-date"></label>
+        <label>Time <input type="time" id="publish-time" required></label>
+      </div>
+      <p class="field-note" id="publish-when-note"></p>
       <div id="publish-notes"></div>
       <p class="error" id="publish-error" role="alert" hidden></p>
-      <button type="submit" class="btn primary" id="publish-go" disabled></button>
+      <div class="publish-buttons">
+        <button type="submit" class="btn primary" id="publish-later" hidden disabled></button>
+        <button type="button" class="btn" id="publish-go" disabled></button>
+      </div>
     </form>
   </dialog>
 

@@ -1,6 +1,6 @@
 # splitqueue
 
-A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram, and send videos to your TikTok inbox as drafts, when you click and confirm. It never changes your files.
+A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram, and send videos to your TikTok inbox as drafts, right away or at a time you choose. It never changes your files.
 
 ## Run
 
@@ -17,15 +17,27 @@ The first time, splitqueue shows these steps as you go. They go away after your 
 1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
 2. **Sort.** Switch on any number of platforms under each item, or select several items and sort them together.
 3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, caption and posted marks.
-4. **Set dates.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
+4. **Set dates and times.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on, at the last time you picked, or 18:00 the first time. Click it to change the time. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
 5. **Catch up on overdue posts.** Anything past its date and not marked posted turns amber and is listed at the top left of the Timeline. Tick **Posted**, or drag it to a new day.
-6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). **Send to TikTok** puts a video in your TikTok inbox as a draft, which you post from the TikTok app. For anything you post yourself, tick **Posted** on its card.
+6. **Publish, schedule or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). There you can let it go out at its date and time, or publish it now. **Send to TikTok** puts a video in your TikTok inbox as a draft, which you post from the TikTok app. For anything you post yourself, tick **Posted** on its card.
+
+## Publish at a set time
+
+Click **Publish** on a post and check its date and time. While that time is still to come, the main button says **Schedule for…**, and **Publish now** is beside it. A clock on the card shows that it's scheduled. A time without a clock is only a plan, and nothing happens then.
+
+- **splitqueue has to be running at that time, and the computer awake.** The page can be closed. You can stop splitqueue and start it again in between: the schedule is saved with your plan.
+- **If it wasn't running then, the post fails.** It never goes out late by itself. You get a notification when splitqueue starts again, and the post is listed with the overdue ones. Publish it now, or give it a new time and schedule it again.
+- **To change it,** drag the card to another day, or change the date or time when you open it. It stays scheduled. Moving it to a time that has passed, clearing its date, switching the platform off or ticking **Posted** cancels it, and so does **Cancel schedule**. Making a carousel of scheduled items, or ungrouping a scheduled carousel, cancels it too.
+- **The caption and files count as they are at that time,** so you can still change them.
+- **Everything is checked twice:** when you schedule and when it goes out. If something is wrong then, such as a login that has ended, you get a notification and the post says why.
+- **If splitqueue stops while it's sending something,** it can't tell whether that went out. It asks you to check, and doesn't send it again by itself.
+- **TikTok** gets the draft at that time. You still post it from the TikTok app.
 
 ## Finish items one after another
 
 Click any item to open it. There you can write its caption, choose platforms, set dates and publish. **Next** and **Previous**, or the arrow keys, go through everything the page was showing, in the same order. To work through new files, switch on **Not sorted** first.
 
-Set the date for one platform and a link offers the same day for the others. **Publish** stands out once a post is due.
+Set the date and time for one platform and a link offers the same for the others. **Publish** stands out once a post is due.
 
 There's one caption for every platform, and it saves by itself while you type. You can write it at any time, also before you choose a platform.
 
@@ -80,7 +92,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 ## Good to know
 
 - **Movement:** pictures grow from their place when you open them. If your computer is set to reduce motion, things only fade.
-- **Dates don't publish.** Reaching a date does nothing by itself. Every post needs your click.
+- **Dates alone don't publish.** A post only goes out by itself after you schedule it. Every post needs your click.
 - **Logins** are saved in `data/accounts.json` and `data/tiktok.json`, readable only by you. Don't share the `data` folder.
 - **App keys** are in the `env` folder, in one file for each workspace, such as `env/my-shop.0123456789abcdef.env`. splitqueue makes, renames and deletes these files along with the workspace. You can also edit one by hand: refresh the page and the new keys count. Don't share this folder either. Git ignores both.
 - **Created date:** the earlier of the file's creation and last-modified times, because copying a file resets its creation time.
@@ -106,7 +118,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 `server.js` connects these and starts them. The code calls a workspace a project. Three things keep it tidy:
 
 - **`core/` imports nothing from the other folders** and doesn't read files, use the network or check the clock. It's given the plan and the time, which makes the rules easy to test.
-- **Every platform is sent to in the same way.** Its adapter has `status()` and `send()`, and `server.js` lists which adapter goes with which platform. `services/publishing.js` is the only place that calls `send()`.
+- **Every platform is sent to in the same way.** Its adapter has `status()` and `send()`, and `server.js` lists which adapter goes with which platform. `services/publishing.js` is the only place that calls `send()`. `services/scheduling.js` looks every few seconds for scheduled posts and asks it to send them.
 - **Programs that only exist on Linux** (`zenity`, `notify-send`, `xdg-open` and `xdg-settings`) are used only in `adapters/desktop.js`. Support for Windows or a Mac would start there.
 
 ## Test

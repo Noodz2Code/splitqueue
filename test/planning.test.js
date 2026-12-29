@@ -46,7 +46,7 @@ test('sorting: dates, posted marks, and switching a platform off and on', async 
   const day = dayFromNow(3);
   await app.set(id, 'instagram', { date: day, posted: null, link: 'https://evil.test/x' });
   let { sorted } = await app.item('a.jpg');
-  assert.deepEqual(sorted, { instagram: { date: day, posted: null } });
+  assert.deepEqual(sorted, { instagram: { date: day, time: '18:00', posted: null } }, 'a date without a time gets one');
 
   await app.set(id, 'instagram', null);
   assert.deepEqual((await app.item('a.jpg')).sorted, {});
@@ -143,7 +143,7 @@ test('carousels: ungrouping hands the plan to each file, and undo takes it back'
   await app.set(a, 'facebook', { date: dayFromNow(-5), posted: own });
   await app.post('/api/caption', { id: b, caption: 'Its own' });
   const { items: before, captions } = app.project();
-  const sorted = { facebook: { date: dayFromNow(4), posted: null }, tiktok: { date: null, posted: null } };
+  const sorted = { facebook: { date: dayFromNow(4), time: '09:15', posted: null }, tiktok: { date: null, posted: null } };
   await app.post('/api/groups', { add: [{ id: G, name: 'Set', slides: [a, b], sorted, caption: 'Both' }] });
   const { groups } = app.project();
 

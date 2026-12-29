@@ -11,4 +11,6 @@ export function isDay(key) {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(key) ? Date.parse(key) : NaN;
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === key;
 }
+/** When a day and a time come around on this computer's clock, in milliseconds. */
+export const momentOf = (day, time) => { const [hours, minutes] = time.split(':').map(Number); return dayDate(day).setHours(hours, minutes); };
 export const isTime = (key) => /^([01]\d|2[0-3]):[0-5]\d$/.test(key);
