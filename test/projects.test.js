@@ -17,7 +17,7 @@ test('a plan from before projects becomes the first project, with everything in 
   await app.launch();
   const now = await app.state();
   const [{ id: picture, mtime }] = now.media;
-  assert.deepEqual(now.projects, [{ id: now.project, name: 'My workspace', folders: 1, items: 1, sorted: 1, carousels: 0, account: null, planned: true, late: 0, next: dayFromNow(1),
+  assert.deepEqual(now.projects, [{ id: now.project, name: 'My workspace', folders: 1, items: 1, sorted: 1, carousels: 0, account: null, tiktok: null, planned: true, late: 0, next: dayFromNow(1),
     upcoming: [{ id: picture, name: 'a.jpg', date: dayFromNow(1), platforms: ['tiktok'], cover: { id: picture, mtime } }], covers: [{ id: picture, mtime }] }]);
   assert.equal(now.media[0].sorted.tiktok.date, dayFromNow(1));
   assert.equal(now.reminder.time, '08:00');

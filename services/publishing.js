@@ -1,12 +1,14 @@
-// Publishes one item when the user confirms it, keeps track of the progress, and writes the result in the plan.
+// Publishes one item, or sends it to TikTok as a draft, when the user confirms it, keeps track of the progress, and writes the result in the plan.
 import { isHeic, measure } from '../adapters/media.js';
 import { UserError } from '../core/errors.js';
 import { dayKey } from '../core/days.js';
 import { postedEntry, setCaption } from '../core/plan.js';
-import { filesOf, publishCheck } from '../core/publishing.js';
+import { draftCheck, filesOf, publishCheck } from '../core/publishing.js';
 
-export function createPublishing({ store: { plan, save }, library, mediaCache, meta }) {
-  // `${itemId} ${platform}` -> { project, id, name, platform, status: working | done | failed, step, error, link }
+let runs = 0; // counts every publish, so the page can tell a new one from the last one of the same item
+
+export function createPublishing({ store: { plan, save }, library, mediaCache, meta, tiktok }) {
+  // `${itemId} ${platform}` -> { run, project, id, name, platform, status: working | done | failed, step, error, link }
   const jobs = new Map();
 
   library.onMove((oldId, newId) => {
@@ -36,6 +38,7 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
   }
 
   async function inspect(item, platform) {
+    if (platform === 'tiktok') return draftCheck(item, tiktok.status(plan.id), item.kind === 'video' ? await measure(item.path).catch(() => null) : null);
     const sizes = new Map();
     if (platform === 'instagram') {
       await Promise.all(filesOf(item).map(async (f) => sizes.set(f.path, await measure(f.path).catch(() => null))));
@@ -58,11 +61,12 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
     if (text.length > captionMax) throw new UserError(`The caption is ${text.length - captionMax} characters too long.`);
     const key = `${item.id} ${platform}`;
     if (jobs.get(key)?.status === 'working') throw new UserError('This is already being published.');
-    const job = { project: plan.id, id: item.id, name: item.name, platform, status: 'working', step: 'Starting' };
+    const job = { run: ++runs, project: plan.id, id: item.id, name: item.name, platform, status: 'working', step: 'Starting' };
     jobs.set(key, job);
     saveCaption(item, text);
     save();
-    finish(job, item, meta.publish(plan.id, ready, platform, text, (step) => { job.step = step; }));
+    const step = (now) => { job.step = now; };
+    finish(job, item, platform === 'tiktok' ? tiktok.sendDraft(plan.id, ready.path, step) : meta.publish(plan.id, ready, platform, text, step));
   }
 
   async function finish(job, item, publishing) {
@@ -72,7 +76,9 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
       const entries = entriesOf(item);
       if (!entries) return; // its carousel was merged into another one while it was publishing
       const now = new Date();
-      entries[job.platform] = postedEntry(entries[job.platform], { link, today: dayKey(now), at: now.toISOString() });
+      // A draft in the TikTok inbox isn't posted yet. The user does that, and ticks Posted.
+      if (job.platform === 'tiktok') entries.tiktok = { ...entries.tiktok, sent: now.toISOString() };
+      else entries[job.platform] = postedEntry(entries[job.platform], { link, today: dayKey(now), at: now.toISOString() });
       save();
     } catch (e) {
       if (!(e instanceof UserError)) console.error(e);

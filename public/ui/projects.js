@@ -25,7 +25,7 @@ export function renderProjects() {
   // The start page has nothing to switch, and all workspaces together only have the timeline.
   $('project-button').hidden = atHome();
   $('project-edit').hidden = $('project-remove').hidden = inAll();
-  for (const id of ['tabs', 'login-facebook', 'login-instagram', 'manage', 'add']) $(id).hidden = atHome() || inAll();
+  for (const id of ['tabs', 'login-facebook', 'login-instagram', 'login-tiktok', 'manage', 'add']) $(id).hidden = atHome() || inAll();
   if (!ui.state.folders.length) $('add').hidden = true; // the empty page has this button in the middle
   $('project-name').textContent = name;
   $('project-button').setAttribute('aria-label', `Workspace: ${name}`);
@@ -51,12 +51,13 @@ let subject = null; // the workspace being renamed or deleted, or null for a new
 function projectError(message) { $('project-error').textContent = message || ''; $('project-error').hidden = !message; }
 
 /** What's gone from splitqueue once a workspace is deleted. */
-function losses({ folders, sorted, carousels, account }) {
+function losses({ folders, sorted, carousels, account, tiktok }) {
   const planned = [[sorted, 'item'], [carousels, 'carousel']].filter(([n]) => n).map(([n, word]) => plural(n, word)).join(' and ');
   const lost = [
     folders && (folders === 1 ? 'its folder' : `its ${folders} folders`),
     planned && `the dates and posted marks of ${planned}`,
     account && `its login to ${account}`,
+    tiktok && 'its TikTok login',
   ].filter(Boolean);
   return lost.length ? `splitqueue will forget ${new Intl.ListFormat('en').format(lost)}.` : 'This workspace is empty, so nothing is lost.';
 }

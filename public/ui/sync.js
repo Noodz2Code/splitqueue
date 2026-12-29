@@ -36,7 +36,7 @@ export function apply(next) {
   if (ui.drag?.active || ui.pointerDown) { pending = next; return; }
   pending = null;
   clearTimeout(jobTimer);
-  if (next.jobs.some((j) => j.status === 'working') || ui.loginsBefore != null) jobTimer = setTimeout(refresh, 1500); // follow a publish or a login closely
+  if (next.jobs.some((j) => j.status === 'working') || ui.loginsBefore != null || ui.tiktokBefore != null) jobTimer = setTimeout(refresh, 1500); // follow a publish or a login closely
   const text = today() + JSON.stringify(next); // a new day moves Today and makes items overdue, even if nothing was changed
   if (text === snapshot) return;
   const before = ui.state;
@@ -53,9 +53,10 @@ function announceJobs(before) {
   for (const job of ui.state.jobs) {
     const was = before.find((j) => j.id === job.id && j.platform === job.platform && j.project === job.project);
     const name = `${job.name}${job.project !== ui.project ? ` in ${projectName(job.project)}` : ''}`;
-    if (was?.status !== 'working' || job.status === 'working') continue;
-    if (job.status === 'done') toast(`${name} is published on ${PLATFORMS[job.platform]}`);
-    else notice(`${name} wasn’t published to ${PLATFORMS[job.platform]}. ${job.error}`, false,
+    if (job.status === 'working' || (was?.run === job.run && was.status !== 'working')) continue; // still busy, or said already
+    const draft = job.platform === 'tiktok';
+    if (job.status === 'done') toast(draft ? `${name} is in your TikTok inbox. Open it in the TikTok app to post it` : `${name} is published on ${PLATFORMS[job.platform]}`);
+    else notice(`${name} wasn’t ${draft ? 'sent' : 'published'} to ${PLATFORMS[job.platform]}. ${job.error}`, false,
       h('button', { type: 'button', onclick: () => notice('') }, 'Dismiss'));
   }
 }

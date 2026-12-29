@@ -4,7 +4,7 @@ import { canPublish, CAPTION_MAX, carouselWarnings, KEYS, PLATFORMS, plural } fr
 import { setDate, toggleSort } from './actions.js';
 import { captionOf, saveCaptions, typeCaption } from './captions.js';
 import { editGroup, moveSlide, takeOut, ungroup } from './carousels.js';
-import { $, fmtDay, fmtFull, h, warnIcon } from './dom.js';
+import { $, copy, fmtDay, fmtFull, h, warnIcon } from './dom.js';
 import { startSlideDrag } from './drag.js';
 import { chip, images, postedBox } from './parts.js';
 import { closedTo, openedFrom, stepped } from './motion.js';
@@ -65,11 +65,32 @@ function redrawAfterClick() {
   else setTimeout(renderDetail);
 }
 
+/** The same for TikTok, where a video goes to the inbox as a draft and you post it yourself. */
+function tiktokPart(item, entry, job) {
+  if (job?.status === 'working') return h('p', { class: 'publish-state', role: 'status' }, `Sending: ${job.step}…`);
+  if (entry.posted) return null;
+  const video = item.kind === 'video';
+  const due = entry.date && entry.date <= today() && !entry.sent;
+  return [
+    job?.status === 'failed' && h('p', { class: 'warning' }, warnIcon(), h('span', {}, `Not sent. ${job.error}`)),
+    entry.sent && h('p', { class: 'publish-state' }, `Sent to your TikTok inbox on ${fmtDay(entry.sent)}. Post it from there, then tick Posted.`),
+    !video && ui.state.tiktok.connected && h('p', { class: 'publish-state' }, 'TikTok only takes videos from splitqueue. Post this one in the TikTok app.'),
+    h('div', { class: 'publish-state' },
+      video && h('button', { type: 'button', class: `btn${due ? ' primary' : ''}`, 'data-key': 'publish-tiktok', onclick: () => openPublish(item, 'tiktok') }, entry.sent ? 'Send again…' : 'Send to TikTok…'),
+      captionOf(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'copy-caption', onclick: (e) => copyCaption(item, e.currentTarget) }, 'Copy caption')),
+  ];
+}
+async function copyCaption(item, button) {
+  if (!await copy(captionOf(find(item.id)), button)) $('item-caption').select(); // so it can still be copied by hand
+}
+
 /** Under a platform's date: publish it, follow the progress, or open the finished post. */
 function publishPart(item, p) {
   const entry = item.sorted[p];
-  if (!entry || !canPublish(p)) return null;
+  if (!entry) return null;
   const job = ui.state.jobs.find((j) => j.id === plainId(item.id) && j.platform === p && j.project === projectOf(item.id));
+  if (p === 'tiktok') return tiktokPart(item, entry, job);
+  if (!canPublish(p)) return null;
   if (job?.status === 'working') return h('p', { class: 'publish-state', role: 'status' }, `Publishing: ${job.step}…`);
   if (entry.posted) return entry.link && h('p', { class: 'publish-state' }, h('a', { href: entry.link, target: '_blank', rel: 'noopener' }, `View on ${PLATFORMS[p]}`));
   return [

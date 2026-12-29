@@ -1,6 +1,6 @@
 # splitqueue
 
-A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram when you click Publish and confirm. It never changes your files.
+A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram, and send videos to your TikTok inbox as drafts, when you click and confirm. It never changes your files.
 
 ## Run
 
@@ -19,7 +19,7 @@ The first time, splitqueue shows these steps as you go. They go away after your 
 3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, caption and posted marks.
 4. **Set dates.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
 5. **Catch up on overdue posts.** Anything past its date and not marked posted turns amber and is listed at the top left of the Timeline. Tick **Posted**, or drag it to a new day.
-6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). For anything you post yourself, tick **Posted** on its card.
+6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). **Send to TikTok** puts a video in your TikTok inbox as a draft, which you post from the TikTok app. For anything you post yourself, tick **Posted** on its card.
 
 ## Finish items one after another
 
@@ -42,7 +42,7 @@ splitqueue opens on **Select workspace**. **Next up** below it lists what's over
 
 - **All workspaces** is one timeline of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
 - **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
-- **Facebook and Instagram:** each workspace has its own login, and a new one starts logged out. See [SETUP.md](SETUP.md) for using more than one Facebook account.
+- **Facebook, Instagram and TikTok:** each workspace has its own logins, and a new one starts logged out. See [SETUP.md](SETUP.md) for using more than one Facebook account.
 - **Overdue posts** in other workspaces are counted in the menu and on the start page, and the daily reminder covers all of them.
 - **Two at once:** open a workspace in a new tab to see it beside another.
 - **Deleting a workspace** deletes its plan and login, never your files. The plan is backed up first, see Backups below.
@@ -81,7 +81,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 
 - **Movement:** pictures grow from their place when you open them. If your computer is set to reduce motion, things only fade.
 - **Dates don't publish.** Reaching a date does nothing by itself. Every post needs your click.
-- **Logins** are saved in `data/accounts.json`, readable only by you. Don't share the `data` folder.
+- **Logins** are saved in `data/accounts.json` and `data/tiktok.json`, readable only by you. Don't share the `data` folder.
 - **Created date:** the earlier of the file's creation and last-modified times, because copying a file resets its creation time.
 - **Your plan**, with every workspace, is saved in `data/splitqueue.json`. Removing a folder keeps its plan, so adding the folder again brings it back.
 - **Renaming or moving a file** keeps its plan, as long as the file ends up in one of that workspace's folders and its content is unchanged. A file that's been edited *and* renamed looks new.
@@ -98,7 +98,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 |---|---|
 | `core/` | The rules: sorting, dates, carousels, what's overdue, what can be published. The page uses these files too, so each rule is written once. |
 | `services/` | The steps behind each action, such as following renamed files or publishing a post. |
-| `adapters/` | Everything outside the app: saved data, media files, ffmpeg, the desktop, and Facebook and Instagram. |
+| `adapters/` | Everything outside the app: saved data, media files, ffmpeg, the desktop, Facebook and Instagram, and TikTok. |
 | `http/` | The web server. It reads a request, calls a service and sends the answer. |
 | `public/` | The page. `app.js` starts it, and `ui/` has one file per screen. |
 
@@ -111,7 +111,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 
     npm test
 
-The tests run the whole app in temporary folders, with stand-ins for Meta, the folder picker and notifications. They don't touch your plan or accounts, and nothing is published. They need `ffmpeg`, plus what HEIC photos need.
+The tests run the whole app in temporary folders, with stand-ins for Meta, TikTok, the folder picker and notifications. They don't touch your plan or accounts, and nothing is published. They need `ffmpeg`, plus what HEIC photos need.
 
 ## License
 

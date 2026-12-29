@@ -1,4 +1,4 @@
-// Runs the real app against throwaway folders, with stand-ins for Meta, the desktop and the folder picker.
+// Runs the real app against throwaway folders, with stand-ins for Meta, TikTok, the desktop and the folder picker.
 // Nothing here touches your plan, your accounts or your screen.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,6 +7,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startTiktok } from './tiktok.js';
 
 const APP = process.env.SPLITQUEUE_APP || path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = 'v27.0';
@@ -108,15 +109,16 @@ export async function startApp(t, { saved } = {}) {
   fs.mkdirSync(media);
   if (saved) fs.writeFileSync(path.join(data, 'splitqueue.json'), typeof saved === 'string' ? saved : JSON.stringify(saved));
   const meta = await startMeta();
+  const tiktok = await startTiktok();
   const bin = fakeDesktop(root);
   const port = await freePort();
-  const app = { root, data, media, meta, port, log: '' };
+  const app = { root, data, media, meta, tiktok, port, log: '' };
   let child;
   let age = 0;
 
   app.launch = (extra = {}) => new Promise((resolve, reject) => {
     const proc = spawn(process.execPath, ['server.js'], { cwd: APP, env: {
-      ...process.env, PATH: `${bin}:${process.env.PATH}`, PORT: String(port), SPLITQUEUE_DATA: data, XDG_DATA_HOME: path.join(root, 'share'), META_TEST_URL: meta.url, META_POLL_MS: '20', ...extra,
+      ...process.env, PATH: `${bin}:${process.env.PATH}`, PORT: String(port), SPLITQUEUE_DATA: data, XDG_DATA_HOME: path.join(root, 'share'), META_TEST_URL: meta.url, META_POLL_MS: '20', TIKTOK_TEST_URL: tiktok.url, TIKTOK_POLL_MS: '20', ...extra,
     } });
     const hear = (d) => { app.log += d; if (String(d).includes('running at')) { child = proc; resolve(proc); } };
     proc.stdout.on('data', hear);
@@ -155,9 +157,9 @@ export async function startApp(t, { saved } = {}) {
     ffmpeg('-f', 'lavfi', '-i', `color=0x${(0x336699 + age * 4321).toString(16)}:s=${size}`, '-frames:v', '1', file);
     return dated(file);
   };
-  app.video = (name, seconds = 4) => {
+  app.video = (name, seconds = 4, size = '320x240') => {
     const file = path.join(media, name);
-    ffmpeg('-f', 'lavfi', '-i', `testsrc=s=320x240:r=5:d=${seconds}`, '-pix_fmt', 'yuv420p', file);
+    ffmpeg('-f', 'lavfi', '-i', `testsrc=s=${size}:r=5:d=${seconds}`, '-pix_fmt', 'yuv420p', file);
     return dated(file);
   };
   app.logIn = async (project = '') => {
@@ -172,7 +174,7 @@ export async function startApp(t, { saved } = {}) {
     return until(async () => (await app.state()).jobs.find((j) => j.id === id && j.platform === platform && j.status !== 'working'), 'publishing');
   };
 
-  t.after(async () => { await app.stop(); meta.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(async () => { await app.stop(); meta.close(); tiktok.close(); fs.rmSync(root, { recursive: true, force: true }); });
   return app;
 }
 

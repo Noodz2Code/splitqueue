@@ -35,6 +35,26 @@ export function publishCheck(item, platform, account, sizes) {
   return { problems, notes, captionMax: CAPTION_MAX[platform], account: onInstagram ? instagram && `@${instagram}` : page || undefined };
 }
 
+const TIKTOK = { bytes: 4e9, seconds: 600, min: 360, max: 4096 };
+
+/** The same for sending a video to the TikTok inbox as a draft. size: { width, height, duration }, or null if it couldn't be read. */
+export function draftCheck(item, account, size) {
+  const problems = [];
+  const notes = ['It arrives in your TikTok inbox as a draft. Nobody else sees it until you post it from the TikTok app.', 'TikTok leaves the caption behind, so paste it in when you post.'];
+  if (!account.connected) problems.push('Log in to TikTok in this workspace first. Open the workspace and click the TikTok button at the top.');
+  else if (!account.canSend) problems.push('TikTok hasn’t given splitqueue permission to send videos. Log out of TikTok, then log in and allow it.');
+  if (item.kind !== 'video') problems.push('TikTok only takes videos from splitqueue. Post pictures in the TikTok app.');
+  else if (!/\.(mp4|m4v|mov|webm)$/i.test(item.name)) problems.push('TikTok takes MP4, MOV and WebM videos.');
+  else if (item.size > TIKTOK.bytes) problems.push('This video is over TikTok’s 4 GB limit.');
+  else if (!size) problems.push('This video could not be read.');
+  else {
+    if (size.duration > TIKTOK.seconds) problems.push('TikTok takes videos of up to 10 minutes.');
+    if (Math.min(size.width, size.height) < TIKTOK.min || Math.max(size.width, size.height) > TIKTOK.max) problems.push(`TikTok takes videos of ${TIKTOK.min} to ${TIKTOK.max} pixels on each side. This one is ${size.width} by ${size.height}.`);
+  }
+  if (item.sorted.tiktok?.sent) notes.push('This was already sent. Sending it again makes a second draft.');
+  return { problems, notes, captionMax: CAPTION_MAX.facebook, account: account.user || undefined };
+}
+
 function checkInstagram(item, sizes, problems, notes) {
   const files = filesOf(item);
   const { max } = LIMITS.instagram;

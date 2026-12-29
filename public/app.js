@@ -2,6 +2,7 @@
 import { dayDate } from '../core/days.js';
 import { platformsOf } from '../core/plan.js';
 import { renderAccounts } from './ui/accounts.js';
+import { renderTiktok } from './ui/tiktok.js';
 import { closeDetail, renderDetail, select } from './ui/detail.js';
 import { $, h } from './ui/dom.js';
 import { endDrag } from './ui/drag.js';
@@ -74,6 +75,7 @@ function draw() {
   renderProjects();
   renderFolders();
   renderAccounts();
+  renderTiktok();
   if (focusKey && document.activeElement?.dataset?.key !== focusKey) document.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 

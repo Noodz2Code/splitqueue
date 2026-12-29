@@ -49,6 +49,21 @@ export const fmtWeekday = fmt({ weekday: 'short' });
 export const fmtTime = fmt({ timeStyle: 'short' });
 export const fmtFull = fmt({ dateStyle: 'full', timeStyle: 'short' });
 
+/** Copies text and says so on the button. Resolves to false if the browser refuses. */
+export async function copy(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch { return false; }
+  const label = button.textContent;
+  button.textContent = 'Copied';
+  setTimeout(() => { button.textContent = label; }, 2500);
+  return true;
+}
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', () => {
+    getSelection().selectAllChildren($(button.dataset.copy)); // so it can still be copied by hand if the browser refuses
+    copy($(button.dataset.copy).textContent, button);
+  });
+}
+
 let toastTimer;
 export function notice(message, info, action) {
   $('notice').replaceChildren(message || '', action || '');

@@ -106,7 +106,7 @@ test('the check before publishing explains what’s wrong', async (t) => {
   });
   const clip = await app.item('short.mp4');
   assert.deepEqual((await check(clip.id, 'instagram')).problems, ['short.mp4: Instagram videos must be 3 seconds to 15 minutes long.']);
-  assert.deepEqual((await check(clip.id, 'tiktok')).problems, ['splitqueue can publish to Facebook and Instagram only.']);
+  assert.deepEqual((await check(clip.id, 'tiktok')).problems, ['Log in to TikTok in this workspace first. Open the workspace and click the TikTok button at the top.', 'TikTok takes videos of 360 to 4096 pixels on each side. This one is 320 by 240.']);
 
   await app.post('/api/groups', { add: [{ id: G, slides: [app.ids['b.jpg'], app.ids['wide.png'], clip.id] }] });
   const ig = await check(G, 'instagram');
