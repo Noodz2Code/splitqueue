@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { dayKey, timeKey } from '../core/days.js';
-import { openPlan, VERSION } from '../core/plan.js';
+import { openPlan, VERSION } from '../core/upgrade.js';
 
 const BACKUPS_KEPT = 50;
 

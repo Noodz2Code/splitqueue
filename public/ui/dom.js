@@ -70,15 +70,6 @@ export function notice(message, info, action) {
   $('notice').classList.toggle('info', Boolean(info));
   $('notice').hidden = !message;
 }
-/** The notice's buttons while a login is open in another window. If a site refuses the app itself, it never sends anyone back here. */
-export function loginButtons(stop, changeApp, help) {
-  const buttons = document.createDocumentFragment();
-  buttons.append(
-    help ? h('button', { type: 'button', onclick: () => { stop(); help(); } }, 'It shows an error') : '', ' ',
-    h('button', { type: 'button', onclick: () => { stop(); changeApp(); } }, 'Use a different app'), ' ',
-    h('button', { type: 'button', onclick: stop }, 'Dismiss'));
-  return buttons;
-}
 export const clearError = () => { if (!$('notice').classList.contains('info') && !$('notice').querySelector('button')) notice(''); };
 
 /** Says what changed, with a button that calls again(message) to undo it, or to redo what was just undone. */
@@ -92,3 +83,8 @@ export function toast(message, action, label) {
   $('toast').replaceChildren(message, action ? h('button', { type: 'button', onclick: () => { $('toast').hidden = true; action(); } }, label) : '');
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 7000);
 }
+/** For the red line in a window: returns a function that shows a message there, or hides it when there's none. */
+export const errorLine = (id) => (message) => {
+  $(id).textContent = message || '';
+  $(id).hidden = !message;
+};

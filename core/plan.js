@@ -1,5 +1,5 @@
 // The plan, and the rules for changing it. Nothing here reads files, talks to the network or looks at the clock.
-// What's saved is { version: 3, projects: [project, ...], reminder }, with at least one project.
+// What's saved is { version, projects: [project, ...], reminder }, with at least one project. upgrade.js opens it, also when it's from an older splitqueue.
 // reminder: { time: 'HH:MM' | null, last: 'YYYY-MM-DD' | null }, the daily notification and the last day it was dealt with
 // A project is what the page calls a workspace. Each one is a plan of its own, and that's what "plan" means everywhere else in core/. Two projects can share a
 // folder without sharing dates or posted marks. A project is
@@ -12,9 +12,8 @@
 //   removed: { filePath: { platform: entry } }, what a platform held when it was switched off, so switching it on restores it
 //   files: { filePath: { size, mtime, ino, mark } }, how to recognise a planned file after it's renamed or moved
 // }
-// An entry is { date: 'YYYY-MM-DD' | null, posted: isoDate | null, link?, sent? }. sent is when it went
-// to the TikTok inbox as a draft. A platform having one means the
-// file is sorted to it. Each platform has its own date and posted mark.
+// An entry is { date: 'YYYY-MM-DD' | null, posted: isoDate | null, link?, sent? }. A platform having one means the file is
+// sorted to it. Each platform has its own date and posted mark. sent is when it went to the TikTok inbox as a draft.
 import { isDay } from './days.js';
 import { UserError } from './errors.js';
 import { KEYS } from './platforms.js';
@@ -22,50 +21,10 @@ import { KEYS } from './platforms.js';
 const TWO_YEARS = 2 * 366 * 864e5;
 export const isEmpty = (o) => !o || !Object.keys(o).length;
 
-export const VERSION = 3;
 /** What a page can show instead of one project: every project together, or the start page where you select one. */
 export const ALL = 'all';
 export const HOME = 'home';
 export const newProject = (id, name) => ({ id, name, folders: [], items: {}, captions: {}, groups: [], removed: {}, files: {} });
-
-/** Turns whatever was saved, or nothing, into everything the app keeps. firstId is for the project it makes if there are none. */
-export function openPlan(saved, firstId) {
-  if (saved?.version === VERSION) {
-    saved.projects.forEach(shareCaptions);
-    return saved;
-  }
-  const old = saved || {};
-  const project = newProject(firstId, 'My workspace');
-  if (saved && !saved.version) { // version 1 kept platforms per folder and only posted marks per file
-    project.folders = old.folders.map(({ id, path }) => ({ id, path }));
-    for (const [file, marks] of Object.entries(old.posted)) {
-      project.items[file] = Object.fromEntries(Object.entries(marks).map(([p, at]) => [p, { date: at.slice(0, 10), posted: at }]));
-    }
-  } else { // version 2 was a single project
-    for (const key of ['folders', 'items', 'groups', 'removed', 'files']) if (old[key]) project[key] = old[key];
-    shareCaptions(project);
-  }
-  return { version: VERSION, projects: [project], reminder: old.reminder || { time: '09:00', last: null } };
-}
-
-/**
- * Each platform used to have its own caption. Moves those to the one caption of their item. Different drafts are put
- * under each other, so nothing that was written is lost. What was already posted only counts if there's nothing else.
- */
-function shareCaptions(project) {
-  project.captions ||= {};
-  const share = (caption, sorted = {}, removed = {}) => {
-    const entries = [...Object.values(sorted), ...Object.values(removed)].filter((e) => e.caption);
-    const drafts = entries.filter((e) => !e.posted);
-    const found = (drafts.length || caption ? drafts : entries.slice(0, 1)).map((e) => e.caption);
-    for (const e of entries) delete e.caption;
-    return [...new Set([caption, ...found])].filter(Boolean).join('\n\n');
-  };
-  for (const file of new Set([...Object.keys(project.items), ...Object.keys(project.removed)])) {
-    setCaption(project, { file }, share(project.captions[file], project.items[file], project.removed[file]));
-  }
-  for (const group of project.groups) setCaption(project, { group }, share(group.caption, group.sorted, group.removed));
-}
 
 /** Checks a name for a project. id is the project being renamed, if it's not a new one. */
 export function projectName(projects, typed, id) {
@@ -94,10 +53,12 @@ export function openPosts(items) {
   return [...posts.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 export const isLate = ({ date, posted }, today) => Boolean(date) && !posted && date < today;
+/** Whether it should go out today, or should have already. */
+export const isDue = ({ date, posted }, today) => Boolean(date) && !posted && date <= today;
 
 // ---------- entries
 
-export const cleanLink = (link) => (/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(link || '') ? link : undefined);
+const cleanLink = (link) => (/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(link || '') ? link : undefined);
 
 /** Checks one platform entry from the page: null (not sorted there) or { date, posted, link, sent }. */
 export function cleanEntry(value, now) {
@@ -143,6 +104,8 @@ export function setEntry(plan, { group, file }, platform, entry, restore) {
 /** The entry of something that was just published. The planned date stays. Without one, the day it went out is the date. */
 export const postedEntry = (old, { link, today, at }) => (
   { ...old, date: old?.date || today, posted: at, link: cleanLink(link) });
+/** The entry of something that just went out as a draft. It isn't posted yet: the user does that, and ticks Posted. */
+export const sentEntry = (old, { at }) => ({ ...old, sent: at });
 
 // ---------- files
 

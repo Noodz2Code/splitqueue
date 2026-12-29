@@ -26,8 +26,7 @@ export const ui = {
   selected: null,        // id open in the pop-up
   queue: [],             // the items Previous and Next go through: what the page showed when the pop-up opened
   slideIndex: 0,         // slide shown in the pop-up when a carousel is open
-  loginsBefore: null,    // while a login is open in a private window: how many had finished when it started
-  tiktokBefore: null,    // the same for a TikTok login
+  logins: new Map(),     // the logins open in a private window: which one -> how many had finished when it started, see logins.js
   drag: null,            // the drag in progress, see drag.js
   pointerDown: false,
 };
@@ -67,3 +66,12 @@ export const render = () => draw.render();
 export const go = (view) => draw.go(view);
 /** Opens an item in the pop-up, or closes it when id is null. */
 export const select = (id) => draw.select(id);
+/** Draws only the pop-up again. */
+export const redrawDetail = () => draw.redrawDetail();
+/** Redrawing between mouse down and mouse up would move or remove what's being clicked, so this waits until the click is over. */
+export function afterClick(run) {
+  if (ui.pointerDown) window.addEventListener('pointerup', () => setTimeout(() => afterClick(run), 50), { once: true });
+  else run();
+}
+/** For when someone leaves a field in the pop-up, because it isn't redrawn while they're typing in it. */
+export const redrawLeftField = () => afterClick(() => setTimeout(redrawDetail));

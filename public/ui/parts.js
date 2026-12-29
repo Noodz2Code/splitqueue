@@ -1,9 +1,9 @@
 // Pieces that several screens use.
-import { dayDate } from '../../core/days.js';
+import { addDays, dayDate } from '../../core/days.js';
 import { carouselWarnings, PLATFORMS } from '../../core/platforms.js';
 import { setPosted } from './actions.js';
 import { brandIcon, checkIcon, fmtDay, fmtFull, h, minusIcon, playIcon, plusIcon, stackIcon, warnIcon } from './dom.js';
-import { isGroup, LAYOUTS, render, select, ui } from './state.js';
+import { isGroup, LAYOUTS, render, select, today, ui } from './state.js';
 
 export const warningText = (item, platforms) => platforms.flatMap((p) => carouselWarnings(item, p));
 
@@ -11,20 +11,26 @@ export const warningText = (item, platforms) => platforms.flatMap((p) => carouse
 export const flag = (problems) => problems.length > 0
   && h('span', { class: 'flag', role: 'img', title: problems.join('\n'), 'aria-label': `Warning: ${problems.join(' ')}` }, warnIcon());
 
-export const images = new Map(); // reused between redraws, so thumbnails don't flicker
+/** A warning with its reason written out. */
+export const warningLine = (text) => h('p', { class: 'warning' }, warnIcon(), h('span', {}, text));
+
+const pictures = new Map(); // where it's shown -> its img, reused between redraws so thumbnails don't flicker
+/** The thumbnail of a file, { id, mtime }. key says where on the page it's shown. */
+export function picture(key, { id, mtime }, { large, ...props } = {}) {
+  const src = `/thumb/${id}?v=${mtime}${large ? '&large' : ''}`;
+  let img = pictures.get(key);
+  if (img?.getAttribute('src') !== src) {
+    img = h('img', { src, alt: '', ...props });
+    img.addEventListener('error', () => { img.hidden = true; });
+    pictures.set(key, img);
+  }
+  return img;
+}
+
 /** large: for where it's shown big. */
 export function thumb(item, slot, large) {
   const box = h('button', { type: 'button', class: 'thumb', tabindex: '-1', 'aria-hidden': 'true', onclick: () => select(item.id) });
-  const cover = item.slides?.[0] || item;
-  const src = `/thumb/${cover.id}?v=${cover.mtime}${large ? '&large' : ''}`;
-  const key = `${slot}-${item.id}`;
-  let img = images.get(key);
-  if (img?.getAttribute('src') !== src) {
-    img = h('img', { src, alt: '', loading: 'lazy', draggable: 'false' });
-    img.addEventListener('error', () => { img.hidden = true; });
-    images.set(key, img);
-  }
-  box.append(img);
+  box.append(picture(`${slot}-${item.id}`, item.slides?.[0] || item, { large, loading: 'lazy', draggable: 'false' }));
   if (item.kind === 'video') box.append(h('span', { class: 'play' }, playIcon()));
   if (isGroup(item)) box.append(h('span', { class: 'play count' }, stackIcon(), String(item.slides.length)));
   return box;
@@ -65,6 +71,9 @@ export function postedBox(item, platform, slot) {
   box.checked = Boolean(posted);
   return h('label', { class: 'mark', title: posted ? `Marked posted ${fmtFull(posted)}` : !date ? 'Give it a date first' : null }, box, h('span', {}, 'Posted'));
 }
+
+/** A choice of day. It stops a little before the furthest day the server takes. */
+export const dateInput = (props) => h('input', { type: 'date', min: addDays(today(), -700), max: addDays(today(), 700), ...props });
 
 /** A row of filters. options: [key, text, count], isOn(key): whether it's switched on. */
 export function filterBar(label, options, isOn, onpick) {

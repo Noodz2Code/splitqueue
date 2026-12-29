@@ -5,6 +5,8 @@ import { hash } from '../adapters/util.js';
 import { UserError } from '../core/errors.js';
 import { lostItems, moveFile, plannedFiles } from '../core/plan.js';
 
+export const newestFirst = (a, b) => b.created - a.created || a.name.localeCompare(b.name);
+
 /** plan: the project. */
 export function createLibrary({ plan, save }) {
   let mediaById = new Map();
@@ -49,7 +51,7 @@ export function createLibrary({ plan, save }) {
       .filter((m) => !grouped.has(m.path))
       .map((m) => ({ ...m, sorted: plan.items[m.path] || {}, caption: plan.captions[m.path] || '' }))
       .concat(carousels)
-      .sort((a, b) => b.created - a.created || a.name.localeCompare(b.name));
+      .sort(newestFirst);
   }
 
   // ---------- following renamed and moved files

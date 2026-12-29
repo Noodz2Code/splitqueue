@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import { dayFromNow, startApp, startWithMedia } from './app.js';
@@ -80,6 +82,21 @@ test('captions: one for every platform, kept through sorting, renaming and group
   await app.post('/api/caption', { id: G, caption: '' });
   assert.equal((await app.item('Trip')).caption, '');
   await assert.rejects(app.post('/api/caption', { id: 'f'.repeat(16), caption: 'x' }), { status: 404 });
+});
+
+test('captions: one that arrives in several parts keeps every emoji and accent', async (t) => {
+  const app = await startWithMedia(t, ['a.jpg']);
+  const caption = 'Café 😀';
+  const body = Buffer.from(JSON.stringify({ id: app.ids['a.jpg'], caption }));
+  const req = http.request({ port: app.port, path: '/api/caption', method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': body.length } });
+  const middle = body.indexOf('😀') + 2; // halfway through the emoji
+  req.write(body.subarray(0, middle));
+  await new Promise((r) => { setTimeout(r, 200); });
+  req.end(body.subarray(middle));
+  const [res] = await once(req, 'response');
+  res.resume();
+  assert.equal(res.statusCode, 200);
+  assert.equal((await app.item('a.jpg')).caption, caption);
 });
 
 test('sorting: one bad change stops the whole request', async (t) => {

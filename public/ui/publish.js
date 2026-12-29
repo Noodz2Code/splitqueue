@@ -1,12 +1,12 @@
 // The dialog that publishes one item, or sends it to TikTok as a draft.
 import { dayDate } from '../../core/days.js';
-import { PLATFORMS } from '../../core/platforms.js';
-import { openAccounts } from './accounts.js';
+import { isDraft, PLATFORMS } from '../../core/platforms.js';
+import { isLoggedIn, openAccount } from './accounts.js';
 import { captionOf, saveCaptions, typeCaption } from './captions.js';
-import { $, fmtDay, h, warnIcon } from './dom.js';
-import { inAll, plainId, projectOf, render, today, ui } from './state.js';
+import { $, errorLine, fmtDay, h } from './dom.js';
+import { warningLine } from './parts.js';
+import { inAll, plainId, projectOf, render, today } from './state.js';
 import { api, apply } from './sync.js';
-import { openTiktok } from './tiktok.js';
 
 let publishing = null; // { id, platform, ready, max }
 
@@ -16,11 +16,18 @@ function captionCount() {
   $('caption-count').textContent = max && n > max * 0.8 ? `${n} of ${max} characters` : '';
   $('publish-go').disabled = !publishing.ready || n > max;
 }
-function publishError(message) { $('publish-error').textContent = message || ''; $('publish-error').hidden = !message; }
+const publishError = errorLine('publish-error');
+
+/** Says where it goes once it's confirmed. */
+function destination(item, draft, account) {
+  const what = item.slides ? `Carousel of ${item.slides.length}. ` : '';
+  if (!account) return `${what}No account connected.`;
+  return what + (draft ? `Goes to the TikTok inbox of ${account}.` : `Goes public on ${account} right away.`);
+}
 
 export async function openPublish(item, platform) {
-  const draft = platform === 'tiktok';
-  if (!inAll() && !(draft ? ui.state.tiktok : ui.state.accounts).connected) { (draft ? openTiktok : openAccounts)(); return; } // with all of them together, the check below says it
+  const draft = isDraft(platform);
+  if (!inAll() && !isLoggedIn(platform)) { openAccount(platform); return; } // with all of them together, the check below says it
   const cover = item.slides?.[0] || item;
   const mine = { id: item.id, platform, ready: false, max: 0 };
   publishing = mine;
@@ -40,11 +47,11 @@ export async function openPublish(item, platform) {
     if (publishing !== mine) return;
     mine.ready = !check.problems.length;
     mine.max = check.captionMax;
-    $('publish-to').textContent = `${item.slides ? `Carousel of ${item.slides.length}. ` : ''}${!check.account ? 'No account connected.' : draft ? `Goes to the TikTok inbox of ${check.account}.` : `Goes public on ${check.account} right away.`}`;
+    $('publish-to').textContent = destination(item, draft, check.account);
     const { date } = item.sorted[platform];
     if (date > today() && !draft) check.notes.unshift(`It’s planned for ${fmtDay(dayDate(date))}, but this publishes it now.`);
     $('publish-notes').replaceChildren(
-      ...check.problems.map((text) => h('p', { class: 'warning' }, warnIcon(), h('span', {}, text))),
+      ...check.problems.map((text) => warningLine(text)),
       ...check.notes.map((text) => h('p', { class: 'note' }, text)));
     captionCount();
   } catch (e) { if (publishing === mine) publishError(e.message); }

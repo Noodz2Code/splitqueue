@@ -7,7 +7,7 @@ import { $, fmtDay, h, warnIcon } from './dom.js';
 import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, toggleFilter, warningText } from './parts.js';
 import { guideStrip } from './guide.js';
 import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
-import { eitherOf, find, folderName, go, isGroup, render, ui } from './state.js';
+import { afterClick, eitherOf, find, folderName, go, isGroup, render, ui } from './state.js';
 import { ofType, showAllTypes, typeBar, typeName } from './types.js';
 
 /** What the platform filter shows, before the file type is looked at. */
@@ -77,7 +77,7 @@ export function holdPlace(change) {
 }
 
 /** A picture with its platforms under it. The name shows when you point at it. */
-function picture(item) {
+function tile(item) {
   const { props, pick, chips, warnings, warning, kind } = parts(item);
   const el = h('article', props, h('div', { class: 'frame' }, thumb(item, 'large', true),
     about(item, nameButton(item, 'tile'), h('div', { class: 'meta', title: item.folder }, `${fmtDay(item.created)} · ${kind}`), warning)),
@@ -88,11 +88,10 @@ function picture(item) {
   shape(item.ratio || img.naturalWidth / img.naturalHeight);
   if (!item.ratio && !img.complete) { // seen for the first time
     const reshape = () => {
-      // Pictures move when one changes shape, and that mustn't happen under a finger on the mouse button.
-      if (ui.pointerDown) window.addEventListener('pointerup', () => setTimeout(reshape, 50), { once: true });
-      else { shape(img.naturalWidth / img.naturalHeight); holdPlace(fillRows); }
+      shape(img.naturalWidth / img.naturalHeight);
+      holdPlace(fillRows);
     };
-    img.addEventListener('load', reshape, { once: true });
+    img.addEventListener('load', () => afterClick(reshape), { once: true }); // it moves the pictures after it
   }
   return el;
 }
@@ -120,11 +119,11 @@ function folderSections(items) {
   for (const m of items) folders.set(m.folder, [...(folders.get(m.folder) || []), m]);
   return [...folders].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([folder, inside]) => h('section', { class: 'in-folder' },
     h('h2', { title: folder }, folderName(folder), h('span', {}, ` ${plural(inside.length, 'item')}`)),
-    h('div', { class: 'tiles small' }, inside.map((m) => kept('picture', m, picture)))));
+    h('div', { class: 'tiles small' }, inside.map((m) => kept('picture', m, tile)))));
 }
 
 const LOOKS = {
-  pictures: (items) => h('div', { class: 'tiles shaped' }, items.map((m) => kept('picture', m, picture))),
+  pictures: (items) => h('div', { class: 'tiles shaped' }, items.map((m) => kept('picture', m, tile))),
   folders: (items) => folderSections(items),
   list: (items) => h('table', { class: 'list' },
     h('thead', {}, h('tr', {}, h('th', { colspan: 2 }), h('th', {}, 'Name'), h('th', {}, 'Folder'), h('th', {}, 'Created'), KEYS.map((p) => h('th', { class: 'chip-cell' }, PLATFORMS[p])))),
