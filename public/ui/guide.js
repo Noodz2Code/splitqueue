@@ -8,7 +8,7 @@ import { platformsOf } from '../../core/plan.js';
 const STEPS = [
   ['Add a folder', 'You’ll see every video and picture in it. splitqueue never changes your files.'],
   ['Choose platforms', 'Click Instagram, TikTok or Facebook under anything you want to post.'],
-  ['Pick a day', 'In the Timeline, drag it onto a day. Or open it and set the date there.'],
+  ['Pick a day', 'In the Timeline, drag it onto a day. Or open it and set the date and time there.'],
 ];
 
 const remember = (value) => localStorage.setItem('guide', value);
@@ -31,7 +31,7 @@ export function guideStrip() {
   if (at === null) return null;
   if (at === 3) {
     return h('div', { class: 'guide', role: 'status' }, h('strong', {}, 'Your first post is planned.'),
-      h('span', { class: 'guide-text' }, 'On the day, open it and click Publish. If you post it yourself, tick Posted.'), hide('Got it'));
+      h('span', { class: 'guide-text' }, 'Open it and click Publish, to send it now or let it go out at its time. If you post it yourself, tick Posted.'), hide('Got it'));
   }
   return h('div', { class: 'guide' }, h('ol', { 'aria-label': 'First steps' }, STEPS.map(([title], i) => h('li', { class: i < at ? 'done' : null, 'aria-current': i === at ? 'step' : null },
     h('span', { class: 'step' }, i < at ? checkIcon() : String(i + 1)), title))),

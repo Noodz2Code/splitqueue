@@ -1,8 +1,8 @@
 // The start page: select a workspace, look at all of them together, or make a new one.
-import { ALL } from '../../core/plan.js';
+import { ALL, byTime } from '../../core/plan.js';
 import { dayDate } from '../../core/days.js';
 import { plural } from '../../core/platforms.js';
-import { fmtDay, h, queueIcon } from './dom.js';
+import { fmtClock, fmtDay, h, queueIcon } from './dom.js';
 import { isNew } from './guide.js';
 import { brands, button, picture } from './parts.js';
 import { newProject, workspaceMenu } from './projects.js';
@@ -26,12 +26,12 @@ const NEXT_UP = 6;
 
 /** What's overdue and what's coming, from every workspace. Each one opens in its own Timeline. */
 function nextUp(projects) {
-  const posts = projects.flatMap((p) => p.upcoming.map((post) => ({ ...post, project: p }))).sort((a, b) => a.date.localeCompare(b.date)).slice(0, NEXT_UP);
+  const posts = projects.flatMap((p) => p.upcoming.map((post) => ({ ...post, project: p }))).sort(byTime).slice(0, NEXT_UP);
   if (!posts.length) return null;
   return h('section', { class: 'next-up', 'aria-labelledby': 'next-up' }, h('h3', { id: 'next-up' }, 'Next up'),
-    h('ol', {}, posts.map((post) => h('li', {}, h('a', { href: `/?project=${post.project.id}&open=${post.id}#timeline`, class: isOverdue(post) ? 'overdue' : null, 'data-key': `next-${post.project.id}-${post.id}-${post.date}` },
+    h('ol', {}, posts.map((post) => h('li', {}, h('a', { href: `/?project=${post.project.id}&open=${post.id}#timeline`, class: isOverdue(post) ? 'overdue' : null, 'data-key': `next-${post.project.id}-${post.id}-${post.date}-${post.time}-${post.failed}` },
       cover(post.cover, `next-${post.project.id}`),
-      h('strong', { class: 'next-day' }, dayName(post.date), isOverdue(post) && h('span', {}, 'Overdue')),
+      h('strong', { class: 'next-day' }, dayName(post.date), h('span', {}, `${fmtClock(post.time)}${post.failed ? ', failed' : isOverdue(post) ? ', overdue' : ''}`)),
       h('span', { class: 'next-name', dir: 'auto' }, post.name, projects.length > 1 && h('span', {}, post.project.name)), brands(post.platforms))))));
 }
 

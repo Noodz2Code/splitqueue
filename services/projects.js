@@ -48,8 +48,8 @@ export function createProjects({ store: { plan: saved, save, backup }, mediaCach
       account: facebook.facebook, tiktok: tiktok.user, keys: Boolean(facebook.app || tiktok.app),
       planned: media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)),
       late: posts.filter((e) => isLate(e, today)).reduce((n, e) => n + e.platforms.length, 0),
-      next: posts.find((e) => e.date >= today)?.date || null,
-      upcoming: posts.slice(0, UPCOMING).map(({ item, date, platforms }) => ({ id: item.id, name: item.name, date, platforms, cover: cover(item) })),
+      next: posts.find((e) => e.date >= today && !e.failed)?.date || null,
+      upcoming: posts.slice(0, UPCOMING).map(({ item, date, time, failed, platforms }) => ({ id: item.id, name: item.name, date, time, failed, platforms, cover: cover(item) })),
       covers: media.slice(0, 4).map(cover),
     };
   }
@@ -103,5 +103,5 @@ export function createProjects({ store: { plan: saved, save, backup }, mediaCach
     env.remove(id);
   }
 
-  return { find, get, viewOf, scan, scanAll, findMedia, add, rename, remove, jobs: () => all().flatMap((p) => p.publishing.jobs()) };
+  return { all, find, get, viewOf, scan, scanAll, findMedia, add, rename, remove, jobs: () => all().flatMap((p) => p.publishing.jobs()) };
 }

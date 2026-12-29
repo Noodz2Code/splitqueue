@@ -86,7 +86,7 @@ Every workspace has its own keys and login, so it can use a different TikTok app
 
 ### 3. Send a video
 
-Open a video, switch on TikTok and click **Send to TikTok**. Then open the notification in your TikTok inbox to finish and post it, and tick **Posted** in splitqueue.
+Open a video, switch on TikTok and click **Send to TikTok**. You can also schedule it, and the draft is sent at that time. Then open the notification in your TikTok inbox to finish and post it, and tick **Posted** in splitqueue.
 
 **Try one unimportant video first.** TikTok says a sandbox has limits on public videos, without saying whether that covers drafts you post yourself. Check that you can choose who sees it before you rely on this.
 

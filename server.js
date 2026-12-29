@@ -12,10 +12,12 @@ import { createHandler } from './http/routes.js';
 import { createServer } from './http/server.js';
 import { createProjects } from './services/projects.js';
 import { createReminders } from './services/reminders.js';
+import { createScheduling } from './services/scheduling.js';
 
 const PORT = Number(process.env.PORT) || 4747;
 const DATA_DIR = process.env.SPLITQUEUE_DATA || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
 const REMINDER_CHECK_MS = 30000;
+const SCHEDULE_CHECK_MS = 5000;
 
 function stop(message) {
   console.error(message);
@@ -32,7 +34,9 @@ const meta = createMeta(logins);
 const tiktok = createTiktok(logins);
 const publishers = { facebook: meta, instagram: meta, tiktok };
 const projects = createProjects({ store, mediaCache, publishers, env });
-const reminders = createReminders({ store, projects, url: `http://localhost:${PORT}` });
+const url = `http://localhost:${PORT}`;
+const reminders = createReminders({ store, projects, url });
+const scheduling = createScheduling({ store, projects, url });
 
 const server = createServer(PORT, createHandler({ projects, reminders, meta, tiktok, mediaCache, token: lock.token }));
 server.on('error', (e) => stop(e.code === 'EADDRINUSE'
@@ -42,7 +46,9 @@ const other = await lock.other();
 if (other) stop(`splitqueue is already running. Open http://localhost:${other.port}`);
 server.listen(PORT, '127.0.0.1', () => {
   lock.take(PORT);
-  console.log(`splitqueue is running at http://localhost:${PORT}`);
+  console.log(`splitqueue is running at ${url}`);
   reminders.tick();
   setInterval(reminders.tick, REMINDER_CHECK_MS);
+  scheduling.tick();
+  setInterval(scheduling.tick, SCHEDULE_CHECK_MS);
 });

@@ -1,7 +1,7 @@
 // What the page is showing right now, shared by every screen.
 import { addDays, dayDate, dayKey } from '../../core/days.js';
-import { ALL, HOME, isLate } from '../../core/plan.js';
-import { fmtDay } from './dom.js';
+import { ALL, DEFAULT_TIME, HOME, isLate } from '../../core/plan.js';
+import { fmtClock, fmtDay } from './dom.js';
 
 /** A choice this browser remembers, or the usual one. */
 const remembered = (key, options, usual) => (options.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : usual);
@@ -52,6 +52,11 @@ export const today = () => dayKey(new Date());
 export function dayName(key) {
   return key === today() ? 'Today' : key === addDays(today(), 1) ? 'Tomorrow' : fmtDay(dayDate(key));
 }
+/** "2 Jan, 18:00" */
+export const momentName = ({ date, time }) => `${fmtDay(dayDate(date))}${time ? `, ${fmtClock(time)}` : ''}`;
+/** The time that a date gets when you don't pick one: the last one you did pick. */
+export const lastTime = () => localStorage.getItem('time') || DEFAULT_TIME;
+export const rememberTime = (time) => localStorage.setItem('time', time);
 export const find = (id) => ui.state.media.find((m) => m.id === id);
 export const isGroup = (item) => item.kind === 'carousel';
 export const isOverdue = (entry) => isLate(entry, today());

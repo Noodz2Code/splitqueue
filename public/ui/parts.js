@@ -3,7 +3,7 @@ import { addDays, dayDate } from '../../core/days.js';
 import { carouselWarnings, PLATFORMS } from '../../core/platforms.js';
 import { setPosted } from './actions.js';
 import { brandIcon, checkIcon, fmtDay, fmtFull, h, minusIcon, playIcon, plusIcon, stackIcon, warnIcon } from './dom.js';
-import { isGroup, LAYOUTS, render, select, today, ui } from './state.js';
+import { isGroup, isOverdue, LAYOUTS, momentName, render, select, today, ui } from './state.js';
 
 export const warningText = (item, platforms) => platforms.flatMap((p) => carouselWarnings(item, p));
 
@@ -50,12 +50,16 @@ export const chip = (platform, on, label, key, onclick) => h('button', {
 /** The strip over a picture that says what it is. The whole strip opens the item, like the picture under it. */
 export const about = (item, ...lines) => h('div', { class: 'about', onclick: (e) => { if (!e.target.closest('button')) select(item.id); } }, lines);
 
+/** What's planned for an entry, in words. */
+export const entryName = (entry) => (entry.posted ? 'posted' : !entry.date ? 'no date yet'
+  : `${momentName(entry)}${entry.failed ? ', failed' : isOverdue(entry) ? ', overdue' : entry.scheduled ? ', scheduled' : ''}`);
+
 /** The same switch as a small icon. When it's on, it also says the day it's planned for, or that it's posted. */
 export function iconChip(platform, entry, label, key, onclick) {
   const when = entry?.posted ? 'Posted' : entry?.date ? fmtDay(dayDate(entry.date)) : '';
   return h('button', {
     type: 'button', class: `chip icon ${platform}`, 'aria-pressed': String(Boolean(entry)), 'aria-label': label, 'data-key': key, onclick,
-    title: entry ? `On ${PLATFORMS[platform]}${when ? `, ${when === 'Posted' ? 'posted' : when}` : ', no date yet'}. Click to take it off.` : `Add to ${PLATFORMS[platform]}`,
+    title: entry ? `On ${PLATFORMS[platform]}, ${entryName(entry)}. Click to take it off.` : `Add to ${PLATFORMS[platform]}`,
   }, entry && !when && checkIcon(), brandIcon(platform), when && h('span', { class: 'chip-when' }, when));
 }
 
@@ -74,6 +78,9 @@ export function postedBox(item, platform, slot) {
 
 /** A choice of day. It stops a little before the furthest day the server takes. */
 export const dateInput = (props) => h('input', { type: 'date', min: addDays(today(), -700), max: addDays(today(), 700), ...props });
+
+/** A choice of time. It can't be left empty, because everything with a date has a time. */
+export const timeInput = (props) => h('input', { type: 'time', required: true, ...props });
 
 /** A row of filters. options: [key, text, count], isOn(key): whether it's switched on. */
 export function filterBar(label, options, isOn, onpick) {

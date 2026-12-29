@@ -27,6 +27,8 @@ export function createPlanning({ store: { plan, save }, library, publishing }) {
       if (!KEYS.includes(platform)) throw new UserError('Unknown platform.');
       checked.push([await targetOf(id), platform, cleanEntry(value, Date.now()), restore === true]);
     }
+    const busy = ([{ group, file }, platform]) => publishing.isBusy(group ? group.id : hash(file), platform);
+    if (checked.some(busy)) throw new UserError('This is being published right now. Wait until that’s finished.');
     for (const change of checked) setEntry(plan, ...change);
     save();
   }
