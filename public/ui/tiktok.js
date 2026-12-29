@@ -62,7 +62,7 @@ $('login-tiktok').addEventListener('click', () => {
 });
 $('tiktok-login').addEventListener('click', openLogin);
 $('tiktok-close').addEventListener('click', () => $('tiktok').close());
-$('tiktok').addEventListener('close', () => { $('tiktok-by-hand').hidden = true; });
+$('tiktok').addEventListener('close', () => { changingApp = false; $('tiktok-by-hand').hidden = true; });
 $('tiktok-change').addEventListener('click', changeApp);
 $('tiktok-logout').addEventListener('click', () => call('disconnect', {}));
 $('tiktok-form').addEventListener('submit', async (e) => {

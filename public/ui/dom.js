@@ -71,9 +71,10 @@ export function notice(message, info, action) {
   $('notice').hidden = !message;
 }
 /** The notice's buttons while a login is open in another window. If a site refuses the app itself, it never sends anyone back here. */
-export function loginButtons(stop, changeApp) {
+export function loginButtons(stop, changeApp, help) {
   const buttons = document.createDocumentFragment();
   buttons.append(
+    help ? h('button', { type: 'button', onclick: () => { stop(); help(); } }, 'It shows an error') : '', ' ',
     h('button', { type: 'button', onclick: () => { stop(); changeApp(); } }, 'Use a different app'), ' ',
     h('button', { type: 'button', onclick: stop }, 'Dismiss'));
   return buttons;

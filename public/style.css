@@ -539,11 +539,28 @@ dialog dd { margin: 0 0 0.7rem; font-weight: 500; }
 dialog ol { margin: 0.7rem 0 1rem; padding-left: 1.3rem; }
 dialog li { margin-bottom: 0.25rem; }
 dialog code { overflow-wrap: anywhere; user-select: all; }
-dialog textarea, dialog select, form.keys input {
+dialog textarea, dialog select, form.keys input:not([type=checkbox]) {
   display: block; width: 100%; min-height: 2.125rem; margin: 0.3rem 0 0.8rem; padding: 0.35rem 0.6rem;
   border: 1px solid var(--control); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit;
 }
 dialog textarea { resize: vertical; margin-bottom: 0; }
+/* The steps beside the keys, so you can go back and forth without scrolling. */
+dialog:has(.guided:not([hidden])) { width: min(62rem, calc(100vw - 2rem)); }
+.guided { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2rem; }
+.login-steps h3 { margin: 1.1rem 0 0.4rem; font-size: 1rem; font-weight: var(--bold); }
+.login-steps ul { margin: 0; padding: 0; list-style: none; }
+.login-steps li { margin: 0; }
+dialog .login-steps label { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; padding: 0.3rem 0; font-weight: 400; cursor: pointer; }
+.login-steps input { width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0.2rem 0 0; }
+.login-steps label:has(:checked) { color: var(--ink-2); }
+.login-steps code { white-space: nowrap; }
+.login-keys { align-self: start; position: sticky; top: 0; }
+.login-keys .btn { margin-top: 0.2rem; }
+.login-help { margin-top: 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.login-help summary { width: fit-content; cursor: pointer; }
+.login-help dl { margin: 0.8rem 0 0; }
+.login-help dt { color: var(--ink); font-size: inherit; font-weight: var(--bold); }
+.login-help dd { max-width: 68ch; font-weight: 400; }
 .field-note { margin: 0.5rem 0 0.9rem; color: var(--ink-2); font-size: var(--small); }
 .field-note:empty { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
@@ -637,6 +654,9 @@ dialog[open] { animation: arrive 200ms var(--out); --from: 10px; }
   main[data-page="timeline"] > * { flex: none; }
   .plan > .scroll { flex: none; height: calc(100dvh - 3rem); }
   .plan { flex-direction: column; }
+  .guided { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .login-steps code { white-space: normal; }
+  .login-keys { position: static; }
   .plan .side { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .tray, .late { min-height: 0; max-height: none; flex: none; }
   .plan .tray-list, .plan .late-list { display: flex; flex-direction: row; align-items: center; padding-bottom: 0.7rem; }

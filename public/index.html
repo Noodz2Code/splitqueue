@@ -132,20 +132,52 @@
       </div>
       <button type="button" class="link" id="change-app">Change App ID and Secret</button>
     </div>
-    <form id="app-form" class="keys" novalidate hidden>
-      <p>Meta needs you to register splitqueue as your own app. It’s free. You can use one app for several workspaces, by entering the same keys in each. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
-      <ol>
-        <li>Create an app at <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a>.</li>
-        <li>If it asks for a redirect address, use <code id="redirect"></code></li>
-        <li>Copy the two keys from App settings &gt; Basic.</li>
-      </ol>
-      <label for="app-id">App ID</label>
-      <input id="app-id" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
-      <label for="app-secret">App Secret</label>
-      <input id="app-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
-      <p class="field-note">For this workspace only. Saved on this computer, in its own file in the env folder.</p>
-      <button type="submit" class="btn primary">Save and log in</button>
+    <form id="app-form" class="keys guided" novalidate hidden>
+      <div class="login-steps">
+        <p>Facebook only lets splitqueue in through an app you make yourself. It’s free and you do it once for each workspace. Tick the steps as you go.</p>
+        <h3>1. Create the app</h3>
+        <ul>
+          <li><label><input type="checkbox"><span>Open <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a> and log in with the Facebook account that manages this workspace’s Page. Create a developer account if it asks.</span></label></li>
+          <li><label><input type="checkbox"><span>Click <strong>Create app</strong> and give it any name.</span></label></li>
+          <li><label><input type="checkbox"><span>Select two use cases: <strong>Manage messaging &amp; content on Instagram</strong> and <strong>Manage everything on your Page</strong>.</span></label></li>
+          <li><label><input type="checkbox"><span>Skip the business portfolio and create the app.</span></label></li>
+        </ul>
+        <h3>2. Allow posting</h3>
+        <ul>
+          <li><label><input type="checkbox"><span>Open the app, go to <strong>Use cases</strong>, and click <strong>Customize</strong> next to the Instagram one.</span></label></li>
+          <li><label><input type="checkbox"><span>Under <strong>Permissions and features</strong>, add <code>instagram_basic</code> and <code>instagram_content_publish</code>.</span></label></li>
+          <li><label><input type="checkbox"><span>Under <strong>API setup with Facebook login</strong>, turn on <strong>Manage content on Instagram</strong>.</span></label></li>
+          <li><label><input type="checkbox"><span>Go back, click <strong>Customize</strong> next to the Page one, and add <code>pages_manage_posts</code>. Check that <code>pages_read_engagement</code> and <code>pages_show_list</code> are there too.</span></label></li>
+        </ul>
+        <h3>3. Copy the keys</h3>
+        <ul>
+          <li><label><input type="checkbox"><span>Go to <strong>App settings</strong> &gt; <strong>Basic</strong>, and copy the App ID and App Secret into splitqueue.</span></label></li>
+        </ul>
+      </div>
+      <div class="login-keys">
+        <label for="app-id">App ID</label>
+        <input id="app-id" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+        <label for="app-secret">App Secret</label>
+        <input id="app-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn primary">Save and log in</button>
+        <p class="field-note">For this workspace only. Saved on this computer, in its own file in the env folder.</p>
+        <p class="field-note">Same Facebook account as another workspace? You can use that app’s keys again.</p>
+        <p class="field-note">Your Instagram has to be a business or creator account, linked to your Facebook Page.</p>
+      </div>
     </form>
+    <details id="login-help" class="login-help" hidden>
+      <summary>Facebook shows an error</summary>
+      <dl>
+        <dt>Invalid Scopes</dt>
+        <dd>Your app doesn’t have the permissions it names yet. Add them in step 2, then log in again. <button type="button" class="link" id="show-steps">Show the steps</button></dd>
+        <dt>This app is not currently accessible</dt>
+        <dd>You’re logging in with a Facebook account that didn’t make this app. Use the account that did, or make an app with this one.</dd>
+        <dt>Something about the URL or redirect address</dt>
+        <dd>Add this address to the app’s Facebook Login settings: <code id="redirect"></code></dd>
+        <dt>Invalid app ID</dt>
+        <dd>Copy the App ID again from App settings &gt; Basic.</dd>
+      </dl>
+    </details>
   </dialog>
 
   <dialog id="tiktok" aria-labelledby="tiktok-title">
