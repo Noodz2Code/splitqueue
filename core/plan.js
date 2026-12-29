@@ -78,6 +78,20 @@ export function projectName(projects, typed, id) {
 
 export const platformsOf = (item) => KEYS.filter((p) => item.sorted[p]);
 export const undated = (item) => platformsOf(item).filter((p) => !item.sorted[p].date);
+/** What's still to be posted, soonest first, as { item, date, platforms }. Platforms with the same date go together. */
+export function openPosts(items) {
+  const posts = new Map();
+  for (const item of items) {
+    for (const p of platformsOf(item)) {
+      const { date, posted } = item.sorted[p];
+      if (!date || posted) continue;
+      const key = `${date} ${item.id}`;
+      if (!posts.has(key)) posts.set(key, { item, date, platforms: [] });
+      posts.get(key).platforms.push(p);
+    }
+  }
+  return [...posts.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 export const isLate = ({ date, posted }, today) => Boolean(date) && !posted && date < today;
 
 // ---------- entries

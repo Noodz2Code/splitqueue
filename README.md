@@ -12,6 +12,8 @@ Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the fol
 
 ## Use
 
+The first time, splitqueue shows these steps as you go. They go away after your first planned post, or when you hide them.
+
 1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
 2. **Sort.** Switch on any number of platforms under each item, or select several items and sort them together.
 3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, caption and posted marks.
@@ -22,6 +24,8 @@ Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the fol
 ## Finish items one after another
 
 Click any item to open it. There you can write its caption, choose platforms, set dates and publish. **Next** and **Previous**, or the arrow keys, go through everything the page was showing, in the same order. To work through new files, switch on **Not sorted** first.
+
+Set the date for one platform and a link offers the same day for the others. **Publish** stands out once a post is due.
 
 There's one caption for every platform, and it saves by itself while you type. You can write it at any time, also before you choose a platform.
 
@@ -34,7 +38,7 @@ Click **Select** at the top left of the Library or Timeline. A click anywhere on
 
 ## Workspaces
 
-splitqueue opens on **Select workspace**. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. To rename or delete one, use the **⋯** button on it. The button beside the splitqueue name switches to another workspace, and can add, rename and delete them too. Click the splitqueue name to go back to the start page.
+splitqueue opens on **Select workspace**. **Next up** below it lists what's overdue and what's coming, from every workspace. Click one to open it. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. To rename or delete one, use the **⋯** button on it. The button beside the splitqueue name switches to another workspace, and can add, rename and delete them too. Click the splitqueue name to go back to the start page.
 
 - **All workspaces** is one timeline of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
 - **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
@@ -59,7 +63,7 @@ Choose at the top right of the page, and drag **Size** to make the pictures larg
 - **List:** one line per item, with the full name in the Library. Best for getting through many files.
 - **Pictures:** mostly image, in its real shape. Point at one to see its name.
 
-The three icons on an item are Instagram, TikTok and Facebook. One with a tick, filled with the platform's colour, is switched on. An outline is off.
+The three icons on an item are Instagram, TikTok and Facebook. One filled with the platform's colour is switched on, and says the day it's planned for or that it's posted. A tick means it has no date yet.
 
 ## Carousel warnings
 
@@ -75,6 +79,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 
 ## Good to know
 
+- **Movement:** pictures grow from their place when you open them. If your computer is set to reduce motion, things only fade.
 - **Dates don't publish.** Reaching a date does nothing by itself. Every post needs your click.
 - **Logins** are saved in `data/accounts.json`, readable only by you. Don't share the `data` folder.
 - **Created date:** the earlier of the file's creation and last-modified times, because copying a file resets its creation time.

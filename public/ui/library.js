@@ -5,8 +5,9 @@ import { toggleSort } from './actions.js';
 import { groupPicked } from './carousels.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
 import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, toggleFilter, warningText } from './parts.js';
+import { guideStrip } from './guide.js';
 import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
-import { eitherOf, find, go, isGroup, render, ui } from './state.js';
+import { eitherOf, find, folderName, go, isGroup, render, ui } from './state.js';
 import { ofType, showAllTypes, typeBar, typeName } from './types.js';
 
 /** What the platform filter shows, before the file type is looked at. */
@@ -17,19 +18,13 @@ function sortedItems() {
   return ui.state.media.filter((m) => (chosen.has('unsorted') && unsorted(m)) || platformsOf(m).some((p) => chosen.has(p)));
 }
 
-/** Where a file is, from the added folder down. */
-function folderName(folder) {
-  const root = ui.state.folders.map((f) => f.path).find((p) => folder === p || folder.startsWith(`${p}/`)) || '';
-  return folder.slice(root.length + 1) || root.split('/').pop();
-}
-
 /** The parts of an item that every layout arranges in its own way. */
 function parts(item) {
   const warnings = warningText(item, KEYS);
   return {
     props: { class: `tile${ui.picked.has(item.id) ? ' picked' : ''}${item.id === ui.selected ? ' selected' : ''}`, 'data-id': item.id, 'data-pick': item.id },
     pick: pickCircle(item.id, item.name, true),
-    chips: KEYS.map((p) => iconChip(p, Boolean(item.sorted[p]), `${item.name} on ${PLATFORMS[p]}`, `sort-${item.id}-${p}`, () => toggleSort([item.id], p))),
+    chips: KEYS.map((p) => iconChip(p, item.sorted[p], `${item.name} on ${PLATFORMS[p]}`, `sort-${item.id}-${p}`, () => toggleSort([item.id], p))),
     warnings,
     warning: warnings.length > 0 && h('p', { class: 'warning' }, warnIcon(), h('span', {}, warnings.map((text) => h('span', {}, text)))),
     kind: isGroup(item) ? `Carousel of ${item.slides.length}` : folderName(item.folder),
@@ -68,7 +63,18 @@ export function fillRows() {
   box.replaceChildren(...rows.map((r, i) => h('div', { class: i < whole ? 'row' : 'row loose' }, r)));
   if (box.contains(focused)) focused.focus({ preventScroll: true });
 }
-window.addEventListener('resize', fillRows);
+window.addEventListener('resize', () => holdPlace(fillRows));
+
+/** Runs change() and keeps the first item in view where it is, also when what's above it gets taller or goes away. */
+export function holdPlace(change) {
+  const scroll = document.querySelector('.scroll');
+  const top = scroll?.getBoundingClientRect().top;
+  const first = scroll?.scrollTop > 0 && [...scroll.querySelectorAll('.tile')].find((el) => el.getBoundingClientRect().bottom > top);
+  const was = first && first.getBoundingClientRect().top;
+  change();
+  const now = first && document.querySelector(`#main .tile[data-id="${first.dataset.id}"]`);
+  if (now) document.querySelector('.scroll').scrollTop += now.getBoundingClientRect().top - was;
+}
 
 /** A picture with its platforms under it. The name shows when you point at it. */
 function picture(item) {
@@ -84,7 +90,7 @@ function picture(item) {
     const reshape = () => {
       // Pictures move when one changes shape, and that mustn't happen under a finger on the mouse button.
       if (ui.pointerDown) window.addEventListener('pointerup', () => setTimeout(reshape, 50), { once: true });
-      else { shape(img.naturalWidth / img.naturalHeight); fillRows(); }
+      else { shape(img.naturalWidth / img.naturalHeight); holdPlace(fillRows); }
     };
     img.addEventListener('load', reshape, { once: true });
   }
@@ -98,20 +104,31 @@ function row(item) {
     h('td', { class: 'meta' }, fmtDay(item.created)), chips.map((c) => h('td', { class: 'chip-cell', inert: Boolean(ui.picking) }, c)));
 }
 
+// Most changes are about a few items, so the others keep the element they had. That's what makes a big library quick.
+const built = new Map(); // look and item id -> { from, el }
+function kept(look, item, build) {
+  const key = `${look} ${item.id}`;
+  const from = JSON.stringify([item, folderName(item.folder), Boolean(ui.picking), [...ui.picked].indexOf(item.id), new Date().getFullYear()]);
+  let old = built.get(key);
+  if (old?.from !== from) { old = { from, el: build(item) }; built.set(key, old); }
+  old.el.classList.toggle('selected', item.id === ui.selected);
+  return old.el;
+}
+
 function folderSections(items) {
   const folders = new Map();
   for (const m of items) folders.set(m.folder, [...(folders.get(m.folder) || []), m]);
   return [...folders].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([folder, inside]) => h('section', { class: 'in-folder' },
     h('h2', { title: folder }, folderName(folder), h('span', {}, ` ${plural(inside.length, 'item')}`)),
-    h('div', { class: 'tiles small' }, inside.map(picture))));
+    h('div', { class: 'tiles small' }, inside.map((m) => kept('picture', m, picture)))));
 }
 
 const LOOKS = {
-  pictures: (items) => h('div', { class: 'tiles shaped' }, items.map(picture)),
+  pictures: (items) => h('div', { class: 'tiles shaped' }, items.map((m) => kept('picture', m, picture))),
   folders: (items) => folderSections(items),
   list: (items) => h('table', { class: 'list' },
     h('thead', {}, h('tr', {}, h('th', { colspan: 2 }), h('th', {}, 'Name'), h('th', {}, 'Folder'), h('th', {}, 'Created'), KEYS.map((p) => h('th', { class: 'chip-cell' }, PLATFORMS[p])))),
-    h('tbody', {}, items.map(row))),
+    h('tbody', {}, items.map((m) => kept('row', m, row)))),
 };
 
 export function libraryPage() {
@@ -139,11 +156,11 @@ export function libraryPage() {
   // File name order, so slide-1, slide-2, slide-10 are numbered the way they read.
   ], [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((m) => m.id));
   const platforms = [...ui.libraryFilter].filter((key) => key !== 'unsorted').map((p) => PLATFORMS[p]);
-  return [bar, toolbar, h('div', { class: 'scroll' }, items.length
+  return [bar, toolbar, guideStrip(), h('div', { class: 'scroll' }, items.length
     ? LOOKS[ui.layout.library](items)
     : type
       ? empty(`No ${type} here`, 'Choose another file type or another filter.', showAllTypes('library'))
     : !platforms.length
-      ? empty('Everything is sorted', 'Drag each item onto a day in the timeline next.', button('Open timeline', () => go('timeline'), true))
-      : empty(`Nothing sorted to ${eitherOf(platforms)} yet`, `Switch on ${eitherOf(platforms)} for any item to see it here. An item can be on several platforms at once.`))];
+      ? empty('Everything is sorted', 'Next, give each one a day in the Timeline.', button('Open Timeline', () => go('timeline'), true))
+      : empty(`Nothing sorted to ${eitherOf(platforms)} yet`, `Switch on ${eitherOf(platforms)} for any item to see it here. One item can go to several platforms.`))];
 }
