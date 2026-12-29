@@ -4,7 +4,7 @@ import { dayDate } from '../../core/days.js';
 import { plural } from '../../core/platforms.js';
 import { fmtDay, h } from './dom.js';
 import { button, images } from './parts.js';
-import { newProject } from './projects.js';
+import { newProject, workspaceMenu } from './projects.js';
 import { today, ui } from './state.js';
 
 const status = ({ late, next }) => [
@@ -24,12 +24,12 @@ function cover({ id, mtime }, project) {
   return h('span', {}, img);
 }
 
-const workspace = (p) => h('a', { class: 'workspace', href: `/?project=${p.id}`, 'data-key': `home-${p.id}` },
+const workspace = (p) => h('div', { class: 'workspace' }, h('a', { href: `/?project=${p.id}`, 'data-key': `home-${p.id}` },
   h('span', { class: 'covers' }, p.covers.map((c) => cover(c, p.id))),
   h('strong', {}, p.name),
   h('span', { class: 'workspace-about' }, p.folders ? `${plural(p.items, 'item')} in ${plural(p.folders, 'folder')}` : 'No folders yet'),
   p.account && h('span', { class: 'workspace-about' }, `Publishes to ${p.account}`),
-  p.folders > 0 && h('span', { class: 'workspace-about' }, status(p)));
+  p.folders > 0 && h('span', { class: 'workspace-about' }, status(p))), workspaceMenu(p));
 
 export function homePage() {
   const { projects } = ui.state;

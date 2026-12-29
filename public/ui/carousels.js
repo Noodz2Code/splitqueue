@@ -1,6 +1,7 @@
 // Making, editing and taking apart carousels. Each change can be undone.
 import { combineSorted, withoutExtension } from '../../core/carousels.js';
 import { notice, undoable } from './dom.js';
+import { stopPicking } from './picking.js';
 import { find, isGroup, plainId, projectOf, render, select, ui } from './state.js';
 import { api, apply } from './sync.js';
 
@@ -33,7 +34,7 @@ export async function groupPicked() {
   const id = groups[0]?.id || newId();
   const name = groups[0]?.name || withoutExtension(ordered[0].name);
   if (!await changeGroups(groups.map(toGroup), [{ id, name, slides, sorted: combineSorted(ordered) }], `${name} is now a carousel of ${slides.length}`)) return;
-  ui.picked.clear();
+  stopPicking();
   ui.justSorted.add(id);
   render();
   select(id);

@@ -2,9 +2,11 @@
 import { addDays, dayDate } from '../../core/days.js';
 import { platformsOf, undated } from '../../core/plan.js';
 import { KEYS, PLATFORMS } from '../../core/platforms.js';
+import { setDates, setPosted } from './actions.js';
 import { fmtDay, fmtTime, fmtWeekday, h } from './dom.js';
-import { startDrag } from './drag.js';
+import { startCardDrag } from './drag.js';
 import { about, brands, button, filterBar, flag, layoutBar, nameButton, postedBox, sizeSlider, thumb, warningText } from './parts.js';
+import { cardKey, donePicking, keepPicked, pickAll, pickBar, pickButton, pickCircle, pickedCards } from './picking.js';
 import { openReminder } from './reminder.js';
 import { go, inAll, isOverdue, projectName, projectOf, render, today, ui } from './state.js';
 
@@ -24,12 +26,14 @@ function card(item, platforms, dated, inLate) {
   const from = inAll() && h('span', { class: 'from', title: projectName(projectOf(item.id)) }, projectName(projectOf(item.id)));
   const when = late && h('span', { class: 'when' }, inLate ? [brands(platforms), fmtDay(dayDate(item.sorted[platform].date))] : 'Overdue');
   const posted = platform && postedBox(item, platform, inLate ? 'late' : 'card');
+  if (posted) posted.inert = Boolean(ui.picking); // a click on it picks the card too
   const name = nameButton(item, slot);
-  const classes = [list ? 'line' : 'picture', platform && item.sorted[platform].posted && 'posted', late && 'overdue', item.id === ui.selected && 'selected'];
+  const key = cardKey(item, platform);
+  const classes = [list ? 'line' : 'picture', platform && item.sorted[platform].posted && 'posted', late && 'overdue', item.id === ui.selected && 'selected', ui.picked.has(key) && 'picked'];
   return h('article', {
-    class: ['card', ...classes.filter(Boolean)].join(' '), 'data-id': item.id, onmouseenter: link(true), onmouseleave: link(false),
-    onpointerdown: (e) => startDrag(e, item, platforms),
-  }, h('div', { class: 'frame' }, thumb(item, slot), !list && about(item, name), flag(warningText(item, platforms))),
+    class: ['card', ...classes.filter(Boolean)].join(' '), 'data-id': item.id, 'data-pick': key, onmouseenter: link(true), onmouseleave: link(false),
+    onpointerdown: (e) => startCardDrag(e, item, platforms),
+  }, h('div', { class: 'frame' }, thumb(item, slot), !list && about(item, name), flag(warningText(item, platforms)), pickCircle(key, platform ? `${item.name} on ${PLATFORMS[platform]}` : item.name)),
   h('div', { class: 'info' }, list && name, from, list ? when : null, !platform && brands(platforms), !list && (posted || when) && h('div', { class: 'state' }, posted, when)),
   list && posted);
 }
@@ -72,7 +76,7 @@ export function timelinePage() {
 
   const toLibrary = () => { ui.libraryFilter = 'unsorted'; ui.justSorted.clear(); go('library'); };
   const tray = h('section', { class: 'tray', 'aria-label': 'Items without a date' },
-    h('div', { class: 'tray-head' }, h('h2', {}, `No date yet (${waiting.length})`),
+    h('div', { class: 'tray-head' }, h('h2', {}, `No date yet (${waiting.length})`), allOf('without a date', waiting.map((m) => cardKey(m))),
       h('p', {}, waiting.length ? 'Drag each one onto a day.' : 'Drag a card back here to clear its date.')),
     h('div', { class: 'tray-list' },
       waiting.map((m) => card(m, undated(m), false)),
@@ -81,15 +85,42 @@ export function timelinePage() {
 
   // Kept out of the tray, so letting go of one of these early doesn't clear its date.
   const overdue = late.length > 0 && h('section', { class: 'late', 'aria-label': 'Overdue' },
-    h('div', { class: 'tray-head' }, h('h2', {}, `Overdue (${late.length})`), h('p', {}, 'Tick Posted or drag to a new day.')),
+    h('div', { class: 'tray-head' }, h('h2', {}, `Overdue (${late.length})`), allOf('overdue', late.map((d) => cardKey(d.item, d.platform))), h('p', {}, 'Tick Posted or drag to a new day.')),
     h('div', { class: 'late-list' }, late.map((d) => card(d.item, [d.platform], true, true))));
 
+  keepPicked([grid, tray, overdue].filter(Boolean).flatMap((part) => [...part.querySelectorAll('[data-pick]')].map((c) => c.dataset.pick)));
   return [
     h('div', { class: 'toolbar' }, filterBar('Show', [['all', 'All', dated.length], ['todo', 'Not posted', dated.length - done], ['posted', 'Posted', done]],
       ui.postedFilter, (key) => { ui.postedFilter = key; render(); }),
-    h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday))),
+    h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday), pickButton())),
     h('div', { class: `plan as-${ui.layout.timeline}` }, h('div', { class: 'side' }, overdue, tray), h('div', { class: 'scroll' }, grid)),
+    timelineBar(),
   ];
+}
+
+/** Selects a whole list beside the days, while selecting. */
+const allOf = (which, keys) => ui.picking && keys.some((k) => !ui.picked.has(k)) && h('button', {
+  type: 'button', class: 'link', 'aria-label': `Select all ${which}`, 'data-key': `all-${which}`, onclick: () => pickAll(keys),
+}, 'Select all');
+
+/** What can be done with the selected cards. */
+function timelineBar() {
+  const cards = pickedCards();
+  const dated = cards.map(({ item, platforms }) => ({ item, platforms: platforms.filter((p) => item.sorted[p].date) })).filter(({ platforms }) => platforms.length);
+  const allPosted = dated.length > 0 && dated.every(({ item, platforms }) => platforms.every((p) => item.sorted[p].posted));
+  const then = (saving) => saving.then((saved) => { if (saved) donePicking(); });
+  const act = (label, off, onclick) => h('button', { type: 'button', class: 'btn', disabled: off, 'data-key': `btn-${label}`, onclick }, label);
+  const date = h('input', {
+    type: 'date', required: true, value: ui.moveDate || today(), min: addDays(today(), -700), max: addDays(today(), 700), 'aria-label': 'New date', 'data-key': 'move-date',
+    oninput: (e) => { if (e.target.validity.valid) ui.moveDate = e.target.value; },
+  });
+  return pickBar('Click cards to select them, then move them together.', [
+    h('form', { class: 'move', novalidate: true, onsubmit: (e) => { e.preventDefault(); if (date.reportValidity()) then(setDates(cards, date.value)); } },
+      date, h('button', { type: 'submit', class: 'btn primary', 'data-key': 'move' }, 'Move to this day')),
+    act('Clear date', !dated.length, () => then(setDates(dated, null))),
+    act(allPosted ? 'Mark not posted' : 'Mark posted', !dated.length, () => then(setPosted(dated, !allPosted))),
+    h('span', { class: 'hint' }, 'Or drag one of them onto a day.'),
+  ]);
 }
 
 function reminderButton() {

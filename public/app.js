@@ -9,6 +9,7 @@ import { chooseFolder, openFolders, renderFolders } from './ui/folders.js';
 import { homePage } from './ui/home.js';
 import { fillRows, libraryPage } from './ui/library.js';
 import { button, empty } from './ui/parts.js';
+import { stopPicking } from './ui/picking.js';
 import { renderProjects } from './ui/projects.js';
 import { atHome, connect, inAll, isOverdue, ui } from './ui/state.js';
 import { refresh } from './ui/sync.js';
@@ -21,7 +22,7 @@ connect({ render, go, select });
 function go(next) {
   if (inAll()) next = 'timeline'; // sorting happens in each project's own library
   ui.view = next;
-  ui.picked.clear();
+  stopPicking();
   if (location.hash !== `#${next}`) history.replaceState(null, '', `#${next}`);
   render();
   if (next === 'timeline') showToday();
@@ -40,15 +41,16 @@ function render() {
   const late = ui.state.media.reduce((n, m) => n + platformsOf(m).filter((p) => isOverdue(m.sorted[p])).length, 0);
   $('tab-timeline').textContent = late && ui.view !== 'timeline' ? `Timeline (${late} overdue)` : 'Timeline'; // the timeline has its own overdue list
   main.dataset.page = atHome() ? 'home' : ui.view;
+  main.classList.toggle('picking', Boolean(ui.picking));
   main.style.setProperty('--size', ui.size[ui.view] || 1);
   if (atHome()) main.replaceChildren(homePage());
-  else if (inAll()) main.replaceChildren(...timelinePage());
+  else if (inAll()) main.replaceChildren(...timelinePage().filter(Boolean));
   else if (!ui.state.folders.length) {
     main.replaceChildren(empty('Add a folder to start', 'You’ll see every video and image in it. Sort each one to Instagram, TikTok or Facebook, then drag it onto a day.', button('Add folder', chooseFolder, true)));
   } else if (!ui.state.media.length) {
     main.replaceChildren(empty('No videos or images in your folders yet', 'splitqueue looks for MP4, MOV, WebM, MKV, AVI, JPG, PNG, HEIC, WebP, GIF and AVIF files, including inside subfolders. New ones show up here by themselves.', button('Check folders', openFolders, true)));
   } else {
-    main.replaceChildren(...(ui.view === 'library' ? libraryPage() : timelinePage()));
+    main.replaceChildren(...(ui.view === 'library' ? libraryPage() : timelinePage()).filter(Boolean));
   }
 
   fillRows();
@@ -73,6 +75,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return;
   if (ui.drag) endDrag(false);
   else if (ui.selected) closeDetail();
+  else if (ui.picking) { stopPicking(); render(); }
 });
 window.addEventListener('hashchange', () => {
   const next = location.hash.slice(1);

@@ -1,10 +1,10 @@
 // Switching between projects, and adding, renaming and deleting them. The page calls them workspaces.
 // Opening another one loads the page again.
-import { ALL, platformsOf } from '../../core/plan.js';
+import { ALL } from '../../core/plan.js';
 import { plural } from '../../core/platforms.js';
-import { $, checkIcon, h, toast } from './dom.js';
-import { atHome, inAll, isGroup, projectName, ui } from './state.js';
-import { api, apply } from './sync.js';
+import { $, checkIcon, h, moreIcon, toast } from './dom.js';
+import { atHome, inAll, projectName, ui } from './state.js';
+import { api, apply, refresh } from './sync.js';
 
 const address = (id, view) => `/?project=${id}#${view}`;
 
@@ -24,7 +24,7 @@ export function renderProjects() {
   document.title = name ? `${name} – splitqueue` : 'splitqueue';
   // The start page has nothing to switch, and all workspaces together only have the timeline.
   $('project-button').hidden = atHome();
-  $('project-edit').hidden = inAll();
+  $('project-edit').hidden = $('project-remove').hidden = inAll();
   for (const id of ['tabs', 'login-facebook', 'login-instagram', 'manage', 'add']) $(id).hidden = atHome() || inAll();
   if (!ui.state.folders.length) $('add').hidden = true; // the empty page has this button in the middle
   $('project-name').textContent = name;
@@ -47,48 +47,77 @@ $('projects').addEventListener('toggle', (e) => {
 
 // ---------- adding, renaming and deleting
 
-let editing = false; // renaming the open project, rather than making a new one
+let subject = null; // the workspace being renamed or deleted, or null for a new one
 function projectError(message) { $('project-error').textContent = message || ''; $('project-error').hidden = !message; }
 
-function openDialog(edit) {
-  editing = edit;
-  $('projects').hidePopover();
-  projectError('');
-  $('project-title').textContent = edit ? 'Rename or delete workspace' : 'New workspace';
-  $('project-save').textContent = edit ? 'Rename' : 'Create';
-  $('project-input').value = edit ? projectName() : '';
-  $('project-note').hidden = edit;
-  $('project-delete').hidden = !edit;
-  if (edit) {
-    const { media, projects } = ui.state;
-    const only = projects.length === 1;
-    const lose = [[media.filter((m) => !isGroup(m) && platformsOf(m).length).length, 'sorted item'], [media.filter(isGroup).length, 'carousel']]
-      .filter(([n]) => n).map(([n, word]) => plural(n, word)).join(' and ');
-    $('project-loses').textContent = only ? 'This is your only workspace, so it can’t be deleted.'
-      : `Deleting ${projectName()} removes its folders and login from splitqueue${lose ? `, with the dates and posted marks of ${lose}` : ''}. Your files stay where they are.`;
-    $('project-delete-go').hidden = only;
-  }
-  $('project').showModal();
-  $('project-input').select();
+/** What's gone from splitqueue once a workspace is deleted. */
+function losses({ folders, sorted, carousels, account }) {
+  const planned = [[sorted, 'item'], [carousels, 'carousel']].filter(([n]) => n).map(([n, word]) => plural(n, word)).join(' and ');
+  const lost = [
+    folders && (folders === 1 ? 'its folder' : `its ${folders} folders`),
+    planned && `the dates and posted marks of ${planned}`,
+    account && `its login to ${account}`,
+  ].filter(Boolean);
+  return lost.length ? `splitqueue will forget ${new Intl.ListFormat('en').format(lost)}.` : 'This workspace is empty, so nothing is lost.';
 }
 
-export const newProject = () => openDialog(false);
+/** what: new | rename | delete */
+function openDialog(what, id) {
+  const { projects } = ui.state;
+  subject = projects.find((p) => p.id === id) || null;
+  for (const menu of ['projects', 'workspace-menu']) $(menu).hidePopover();
+  projectError('');
+  const deleting = what === 'delete';
+  const only = deleting && projects.length === 1;
+  $('project-title').textContent = deleting ? `Delete ${subject.name}?` : subject ? 'Rename workspace' : 'New workspace';
+  $('project-save').textContent = subject ? 'Rename' : 'Create';
+  $('project-input').value = subject?.name || '';
+  $('project-note').hidden = Boolean(subject);
+  $('project-form').hidden = deleting;
+  $('project-delete').hidden = !deleting;
+  $('project-delete-actions').hidden = !deleting || only;
+  $('project-close').hidden = deleting && !only; // that has Cancel
+  $('project-keeps').hidden = only;
+  if (deleting) $('project-loses').textContent = only ? 'This is your only workspace, so it can’t be deleted. Make another one first.' : losses(subject);
+  $('project').showModal();
+  if (!deleting) $('project-input').select();
+}
+
+export const newProject = () => openDialog('new');
 $('project-new').addEventListener('click', newProject);
-$('project-edit').addEventListener('click', () => openDialog(true));
-$('project-close').addEventListener('click', () => $('project').close());
+$('project-edit').addEventListener('click', () => openDialog('rename', ui.project));
+$('project-remove').addEventListener('click', () => openDialog('delete', ui.project));
+for (const id of ['project-close', 'project-delete-cancel']) $(id).addEventListener('click', () => $('project').close());
 $('project-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('project-input').value;
   try {
-    if (!editing) { location.href = address((await api('POST', '/api/projects', { name })).id, 'library'); return; }
-    apply(await api('POST', '/api/project', { name }));
+    if (!subject) { location.href = address((await api('POST', '/api/projects', { name })).id, 'library'); return; }
+    apply(await api('POST', '/api/project', { name }, subject.id));
     $('project').close();
-    toast(`Renamed to ${projectName()}`);
+    toast(`Renamed to ${projectName(subject.id)}`);
   } catch (err) { projectError(err.message); }
 });
 $('project-delete-go').addEventListener('click', async () => {
   try {
-    await api('DELETE', `/api/projects/${ui.project}`);
-    location.replace('/');
+    await api('DELETE', `/api/projects/${subject.id}`);
+    if (!atHome()) { location.replace('/'); return; }
+    await refresh();
+    $('project').close();
+    toast(`${subject.name} is deleted`);
   } catch (err) { projectError(err.message); }
 });
+
+// The menu of one workspace on the start page. Its button opens it, and says whose it is just before that.
+let menuOf = null;
+export const workspaceMenu = (p) => h('button', {
+  type: 'button', class: 'more', popovertarget: 'workspace-menu', 'aria-label': `Options for ${p.name}`, title: 'Rename or delete', 'data-key': `more-${p.id}`,
+  onclick: (e) => {
+    menuOf = p.id;
+    const { right, bottom } = e.currentTarget.getBoundingClientRect();
+    $('workspace-menu').style.left = `${Math.max(16, right - 160)}px`;
+    $('workspace-menu').style.top = `${Math.min(bottom + 4, innerHeight - 100)}px`;
+  },
+}, moreIcon());
+$('workspace-rename').addEventListener('click', () => openDialog('rename', menuOf));
+$('workspace-delete').addEventListener('click', () => openDialog('delete', menuOf));

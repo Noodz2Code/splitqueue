@@ -13,17 +13,24 @@ Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the fol
 ## Use
 
 1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
-2. **Sort.** Switch on any number of platforms under each item, or tick several items and sort them together.
-3. **Group a carousel (optional).** Tick two or more items in slide order (the box shows when you point at one) and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, captions and posted marks.
+2. **Sort.** Switch on any number of platforms under each item, or select several items and sort them together.
+3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, captions and posted marks.
 4. **Set dates.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
 5. **Catch up on overdue posts.** Anything past its date and not marked posted turns amber and is listed at the top left of the Timeline. Tick **Posted**, or drag it to a new day.
 6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). For anything you post yourself, tick **Posted** on its card.
 
 Click any item to preview it, or to set its dates without dragging.
 
+## Select several items
+
+Click **Select** at the top right of the Library or Timeline. A click anywhere on an item now selects it, and another click deselects it. Shift-click selects everything in between. **Done** or Esc goes back to normal. You can also start with the circle that shows when you point at an item.
+
+- **In the Library,** the bar at the bottom sorts everything you selected to a platform or makes a carousel. The numbers are the slide order.
+- **In the Timeline,** each card is one item on one platform. Drag any selected card to move them all, or use the bar to move them to a day, clear their dates or mark them posted. One Undo reverses all of it.
+
 ## Workspaces
 
-splitqueue opens on **Select workspace**. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. The button beside the splitqueue name switches to another one, and adds, renames or deletes them. Click the splitqueue name to go back to the start page.
+splitqueue opens on **Select workspace**. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. To rename or delete one, use the **⋯** button on it. The button beside the splitqueue name switches to another workspace, and can add, rename and delete them too. Click the splitqueue name to go back to the start page.
 
 - **All workspaces** is one timeline of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
 - **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
@@ -40,7 +47,7 @@ Choose at the top right of the page, and drag **Size** to make the pictures larg
 - **List:** one line per item, with the full name in the Library. Best for getting through many files.
 - **Pictures:** mostly image, in its real shape. Point at one to see its name.
 
-The three icons on an item are Instagram, TikTok and Facebook. A dark one, or a light one in dark mode, is switched on.
+The three icons on an item are Instagram, TikTok and Facebook. One with a tick, filled with the platform's colour, is switched on. An outline is off.
 
 ## Carousel warnings
 

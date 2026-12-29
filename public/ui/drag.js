@@ -1,19 +1,29 @@
 // Drag and drop, for cards in the timeline and slides in the pop-up.
 // Pointer events rather than native drag: Firefox won't start a native drag from the buttons inside a card.
-import { setDate } from './actions.js';
+import { setDates } from './actions.js';
 import { moveSlide } from './carousels.js';
+import { h } from './dom.js';
+import { donePicking, pickedCards } from './picking.js';
 import { find, ui } from './state.js';
 import { applyPending } from './sync.js';
 
-export function startDrag(e, item, platforms) {
+/** cards: what moves along, as [{ item, platforms }]. */
+function startDrag(e, cards) {
   if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('.mark')) return;
   const source = e.currentTarget;
   const box = source.getBoundingClientRect();
-  ui.drag = { item, platforms, source, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: e.clientX - box.left, dy: e.clientY - box.top, width: box.width, active: false };
+  ui.drag = { cards, platforms: cards.flatMap((c) => c.platforms), source, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: e.clientX - box.left, dy: e.clientY - box.top, width: box.width, active: false };
+}
+
+/** A card of the timeline. If it's one of the selected ones, the others come along. */
+export function startCardDrag(e, item, platforms) {
+  const picked = e.currentTarget.classList.contains('picked');
+  startDrag(e, picked ? pickedCards() : [{ item, platforms }]);
+  if (ui.drag) ui.drag.picked = picked;
 }
 
 export function startSlideDrag(e, item, index) {
-  startDrag(e, item, []);
+  startDrag(e, [{ item, platforms: [] }]);
   if (ui.drag) ui.drag.slide = index;
 }
 
@@ -65,7 +75,7 @@ export function endDrag(drop) {
   ui.drag = null;
   if (!d?.active) return;
   d.ghost.remove();
-  d.source.classList.remove('dragging');
+  document.querySelectorAll('.dragging').forEach((c) => c.classList.remove('dragging'));
   document.body.classList.remove('is-dragging');
   document.querySelectorAll('.drop').forEach((c) => c.classList.remove('drop'));
   // The browser may still send a click for this press; it must not open the panel.
@@ -73,10 +83,10 @@ export function endDrag(drop) {
   window.addEventListener('click', swallow, { capture: true, once: true });
   setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
   applyPending();
-  const item = find(d.item.id);
-  if (!drop || !d.target || !item) return;
-  if (d.slide != null) { moveSlide(item, d.slide, d.target.index); return; }
-  setDate(item, d.platforms.filter((p) => item.sorted[p]), d.target.tray ? null : d.target.day);
+  const cards = d.cards.map(({ item, platforms }) => ({ item: find(item.id), platforms })).filter(({ item }) => item);
+  if (!drop || !d.target || !cards.length) return;
+  if (d.slide != null) { moveSlide(cards[0].item, d.slide, d.target.index); return; }
+  setDates(cards, d.target.tray ? null : d.target.day).then((moved) => { if (moved && d.picked) donePicking(); });
 }
 
 document.addEventListener('pointermove', (e) => {
@@ -91,7 +101,8 @@ document.addEventListener('pointermove', (e) => {
   ui.drag.ghost.classList.add('ghost');
   ui.drag.ghost.style.width = `${ui.drag.width}px`;
   document.body.append(ui.drag.ghost);
-  ui.drag.source.classList.add('dragging');
+  if (ui.drag.picked) ui.drag.ghost.append(h('span', { class: 'drag-count' }, String(ui.drag.cards.length)));
+  (ui.drag.picked ? document.querySelectorAll('.card.picked:not(.ghost)') : [ui.drag.source]).forEach((c) => c.classList.add('dragging'));
   document.body.classList.add('is-dragging');
   getSelection()?.removeAllRanges();
   edgeScroll();

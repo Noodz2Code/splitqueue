@@ -19,7 +19,8 @@
       <nav id="project-list" aria-label="Workspaces"></nav>
       <div class="project-tools">
         <button type="button" class="btn" id="project-new">New workspace</button>
-        <button type="button" class="btn" id="project-edit">Rename or delete</button>
+        <button type="button" class="btn" id="project-edit">Rename</button>
+        <button type="button" class="btn danger" id="project-remove">Delete</button>
       </div>
     </div>
     <nav class="tabs" id="tabs" aria-label="Pages" hidden>
@@ -59,6 +60,10 @@
     </form>
   </dialog>
 
+  <div id="workspace-menu" popover aria-label="Workspace options">
+    <button type="button" id="workspace-rename">Rename</button>
+    <button type="button" class="danger" id="workspace-delete">Delete</button>
+  </div>
   <dialog id="project" aria-labelledby="project-title">
     <div class="dialog-head">
       <h2 id="project-title"></h2>
@@ -70,12 +75,16 @@
         <input id="project-input" type="text" maxlength="60" autocomplete="off">
         <button type="submit" class="btn primary" id="project-save"></button>
       </div>
-      <p class="error" id="project-error" role="alert" hidden></p>
       <p class="field-note" id="project-note">A workspace has its own folders, dates, posted marks, and Facebook and Instagram login.</p>
     </form>
     <div id="project-delete">
       <p id="project-loses"></p>
+      <p id="project-keeps">Your picture and video files stay where they are. There’s no Undo, but a backup of the plan is kept in data/backups.</p>
+    </div>
+    <p class="error" id="project-error" role="alert" hidden></p>
+    <div class="actions" id="project-delete-actions">
       <button type="button" class="btn danger" id="project-delete-go">Delete workspace</button>
+      <button type="button" class="btn" id="project-delete-cancel">Cancel</button>
     </div>
   </dialog>
 

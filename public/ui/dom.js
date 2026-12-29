@@ -23,6 +23,9 @@ function icon(d, box) {
   return svg;
 }
 export const checkIcon = () => icon('M2 6.5 4.8 9.3 10 3.2', '0 0 12 12');
+export const plusIcon = () => icon('M6 2v8M2 6h8', '0 0 12 12');
+export const minusIcon = () => icon('M2 6h8', '0 0 12 12');
+export const moreIcon = () => icon('M3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', '0 0 16 16');
 export const warnIcon = () => icon('M8 1.5 15.2 14H.8zM7.2 6v4h1.6V6zm0 5v1.6h1.6V11z', '0 0 16 16');
 export const playIcon = () => icon('M4 2.5v11l9-5.5z', '0 0 16 16');
 export const stackIcon = () => icon('M2 5h9v9H2zM5 2h9v9h-2V4H5z', '0 0 16 16');

@@ -12,7 +12,7 @@ import { find, inAll, isGroup, plainId, projectName, projectOf, today, ui } from
 export function select(id) {
   if (id !== ui.selected) ui.slideIndex = 0;
   ui.selected = id;
-  document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id || ui.picked.has(c.dataset.id)));
+  document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id));
   renderDetail();
   if (id) $('detail').querySelector('[data-key=detail-close]').focus();
 }

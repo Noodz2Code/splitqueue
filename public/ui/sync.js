@@ -2,7 +2,7 @@
 import { platformsOf } from '../../core/plan.js';
 import { PLATFORMS } from '../../core/platforms.js';
 import { clearError, h, notice, toast } from './dom.js';
-import { atHome, find, go, projectName, render, today, ui } from './state.js';
+import { atHome, go, projectName, render, today, ui } from './state.js';
 
 let snapshot = '';  // last rendered response, to skip needless redraws
 let pending = null; // server state that arrived mid-drag or mid-click
@@ -41,7 +41,6 @@ export function apply(next) {
   snapshot = text;
   ui.state = next;
   if (before) announceJobs(before.jobs);
-  ui.picked = new Set([...ui.picked].filter(find));
   if (!ui.view && !atHome()) go(ui.state.media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)) ? 'timeline' : 'library');
   else render();
 }

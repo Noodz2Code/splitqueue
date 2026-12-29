@@ -5,15 +5,20 @@ import { fmtDay, notice, undoable } from './dom.js';
 import { find, plainId, projectOf, render, ui } from './state.js';
 import { api, apply } from './sync.js';
 
-/** Saves [{ id, platform, value }], all in one project, where value is { date, posted }, or null to take the item off that platform. */
+/** Saves [{ id, platform, value }], where value is { date, posted }, or null to take the item off that platform. Resolves to true if it worked. */
 export async function change(changes, message) {
   const before = changes.map(({ id, platform }) => ({ id, platform, value: find(id)?.sorted[platform] || null }));
   if (!changes.length) return;
   try {
-    const next = await api('POST', '/api/items', { changes: changes.map((c) => ({ ...c, id: plainId(c.id) })) }, projectOf(changes[0].id));
+    let next;
+    for (const project of new Set(changes.map((c) => projectOf(c.id)))) {
+      const own = changes.filter((c) => projectOf(c.id) === project).map((c) => ({ ...c, id: plainId(c.id) }));
+      next = await api('POST', '/api/items', { changes: own }, project);
+    }
     apply(next);
     undoable(typeof message === 'function' ? message(next) : message, (text) => change(before, text));
-  } catch (e) { notice(e.message); render(); }
+    return true;
+  } catch (e) { notice(e.message); render(); return false; }
 }
 
 /** Turns a platform on for every given item, or off if they all have it already. */
@@ -31,13 +36,23 @@ export function toggleSort(ids, platform) {
   });
 }
 
-export function setDate(item, platforms, date) {
-  const moved = platforms.filter((p) => item.sorted[p].date !== date);
-  change(moved.map((p) => ({ id: item.id, platform: p, value: { ...item.sorted[p], date } })),
-    date ? `${item.name} set for ${fmtDay(dayDate(date))} on ${names(moved)}` : `${item.name} has no date on ${names(moved)}`);
-}
+// cards: [{ item, platforms }], because an item can have another date on each platform.
 
-export function setPosted(item, platform, on) {
-  change([{ id: item.id, platform, value: { ...item.sorted[platform], posted: on ? new Date().toISOString() : null } }],
-    `${item.name} marked ${on ? 'posted' : 'not posted'} on ${PLATFORMS[platform]}`);
+/** Puts every card on a day, or takes its date away when date is null. */
+export function setDates(cards, date) {
+  const moved = cards.map(({ item, platforms }) => ({ item, platforms: platforms.filter((p) => item.sorted[p] && item.sorted[p].date !== date) }))
+    .filter(({ platforms }) => platforms.length);
+  const what = moved.length === 1 ? moved[0].item.name : plural(moved.length, 'card');
+  const where = moved.length === 1 ? ` on ${names(moved[0].platforms)}` : '';
+  return change(moved.flatMap(({ item, platforms }) => platforms.map((p) => ({ id: item.id, platform: p, value: { ...item.sorted[p], date } }))),
+    date ? `${what} set for ${fmtDay(dayDate(date))}${where}` : `${what} ${moved.length === 1 ? 'has' : 'have'} no date${where}`);
+}
+export const setDate = (item, platforms, date) => setDates([{ item, platforms }], date);
+
+/** Marks every card posted, or not posted. */
+export function setPosted(cards, on) {
+  const marked = cards.flatMap(({ item, platforms }) => platforms.map((p) => ({ item, p }))).filter(({ item, p }) => Boolean(item.sorted[p].posted) !== on);
+  const what = marked.length === 1 ? marked[0].item.name : plural(marked.length, 'card');
+  return change(marked.map(({ item, p }) => ({ id: item.id, platform: p, value: { ...item.sorted[p], posted: on ? new Date().toISOString() : null } })),
+    `${what} marked ${on ? 'posted' : 'not posted'}${marked.length === 1 ? ` on ${PLATFORMS[marked[0].p]}` : ''}`);
 }
