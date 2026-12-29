@@ -50,6 +50,8 @@ Click **Select** at the top left of the Library or Timeline. A click anywhere on
 
 ## Make a video of images
 
+> **This feature is going to be removed.** It still works for now. Videos you made with it are normal files in your folders, so they stay.
+
 Tall pictures get white borders as Instagram photos, and TikTok only takes videos from splitqueue. As a video, they fit both.
 
 1. In the Library, click **Select**, choose images in the order you want them, and click **Make video**. Or open a carousel and click **Make video** there, to use its slides.

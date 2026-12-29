@@ -1,3 +1,4 @@
+// TO BE REMOVED: the whole "Make video" feature. All of it came in with commit 2bf2e95, so undoing that takes it out.
 // One vertical video made of images: how long it is, how each image fits in it, where it's saved, and what stands in the way.
 import { plural } from './platforms.js';
 import { filesOf, VIDEO_SECONDS } from './publishing.js';

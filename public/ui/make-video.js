@@ -1,3 +1,4 @@
+// TO BE REMOVED: the whole "Make video" feature. All of it came in with commit 2bf2e95, so undoing that takes it out.
 // The window that makes one video of some images, how far it is, and what happens when it's done.
 import { FRAME, imagesOf, lengthName, PER_IMAGE, totalSeconds, TRANSITIONS, videoFolder, videoProblems } from '../../core/video.js';
 import { plural } from '../../core/platforms.js';

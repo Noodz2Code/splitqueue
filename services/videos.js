@@ -1,3 +1,4 @@
+// TO BE REMOVED: the whole "Make video" feature. All of it came in with commit 2bf2e95, so undoing that takes it out.
 // Makes one video of a project's images when the user asks for it, and keeps track of how far it is. The video is a new
 // file in one of the project's folders, so the library finds it like any other. It isn't sorted and has no date.
 import { isHeic } from '../adapters/media.js';
