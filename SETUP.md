@@ -4,7 +4,7 @@ The first three sections are for Facebook and Instagram. TikTok has [its own](#t
 
 You need a Facebook Page you manage, and an Instagram business or creator account linked to that Page. Personal profiles can't be published to.
 
-Meta changes its dashboard often, so some labels may differ from what's written here.
+splitqueue shows the main steps too, when you click **Log in to Facebook** in a workspace without keys. Meta changes its dashboard often, so some labels may differ from what's written here.
 
 ## 1. Create your Meta app
 
@@ -14,7 +14,7 @@ Meta changes its dashboard often, so some labels may differ from what's written 
 4. For the business step, choose your business portfolio, or skip it for now.
 5. Add the permissions. Open **Use cases** in the left menu, then:
    - **Customize** the Page use case and click **Add** next to `pages_manage_posts`, `pages_read_engagement` and `pages_show_list`.
-   - **Customize** the Instagram use case, choose **API setup with Facebook login**, and click **Add all required permissions** for content. Check under **Permissions and features** that `instagram_basic` and `instagram_content_publish` are there. Don't choose the setup with Instagram login: an app can only have one, and splitqueue needs the Facebook one.
+   - **Customize** the Instagram use case, choose **API setup with Facebook login**, and turn on **Manage content on Instagram** (it may say **Add all required permissions**). Check under **Permissions and features** that `instagram_basic` and `instagram_content_publish` are there. Don't choose the setup with Instagram login: an app can only have one, and splitqueue needs the Facebook one.
 6. If the Facebook Login settings let you list redirect addresses, add `http://localhost:4747/auth/meta/callback`. Apps in development mode normally accept localhost without this.
 
 You don't need App Review to publish to your own Page and Instagram account. It's for apps used by other people.
@@ -50,6 +50,7 @@ Connect splitqueue before switching, because Meta may refuse the localhost addre
 
 - **No Page found:** click **Finish Facebook setup** at the top, then **log in with business access**, and check that you selected the Page during login.
 - **No Instagram account:** link it to your Page in the Page's settings, then log out and log in.
+- **Facebook shows an error in the private window:** click **It shows an error** in splitqueue's message at the top. The most common ones are below.
 - **Invalid Scopes:** the permissions it names aren't added to your app yet. Do step 1.5, then log in again.
 - **Login expired:** Meta logins can end after about 60 days or a password change. Click your account at the top, then **Log out**, and log in.
 - **This app is not currently accessible:** the Facebook account you're logging in with probably has no role on your Meta app. See "The same app, a different Facebook account" above. Or the workspace has the keys of the wrong app: click **Use a different app**. If it's the account that made the app, look for a warning on the app's dashboard.

@@ -17,6 +17,7 @@ export function renderAccounts() {
   $('app-form').hidden = mode !== 'app';
   $('accounts-ready').hidden = mode !== 'ready';
   $('accounts-connected').hidden = mode !== 'connected';
+  $('login-help').hidden = mode === 'connected' || !a.app; // before there's an app, Facebook can't refuse it
   $('redirect').textContent = a.redirect;
   // The header buttons log in, then show the account they're logged in to.
   for (const [platform, account] of [['facebook', a.facebook], ['instagram', a.instagram && `@${a.instagram}`]]) {
@@ -53,7 +54,7 @@ async function openLogin(business) {
     await api('POST', '/api/accounts/login', { business });
     $('accounts').close();
     notice('Log in to Facebook in the private window that just opened. This page updates when you’re done.', true,
-      loginButtons(() => { ui.loginsBefore = null; notice(''); }, () => { openAccounts(); changeApp(); }));
+      loginButtons(() => { ui.loginsBefore = null; notice(''); }, () => { openAccounts(); changeApp(); }, openHelp));
   } catch (e) {
     notice('');
     openAccounts();
@@ -73,12 +74,19 @@ function logIn() {
   else openAccounts(); // needs the app keys first, or is already logged in
 }
 export function openAccounts() { changingApp = false; renderAccounts(); if (!$('accounts').open) $('accounts').showModal(); }
+/** Facebook doesn't send anyone back here after an error of its own, so this is about what the private window says. */
+function openHelp() {
+  openAccounts();
+  $('login-help').open = true;
+  $('login-help').querySelector('summary').focus();
+}
 function changeApp() { changingApp = true; renderAccounts(); $('app-id').focus(); }
 
+$('show-steps').addEventListener('click', changeApp);
 $('login-facebook').addEventListener('click', logIn);
 $('login-instagram').addEventListener('click', logIn);
 $('accounts-close').addEventListener('click', () => $('accounts').close());
-$('accounts').addEventListener('close', () => { $('login-by-hand').hidden = true; });
+$('accounts').addEventListener('close', () => { changingApp = false; $('login-by-hand').hidden = true; });
 $('change-app').addEventListener('click', changeApp);
 $('disconnect').addEventListener('click', () => accountCall('disconnect', {}));
 $('app-form').addEventListener('submit', async (e) => {
