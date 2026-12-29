@@ -1,6 +1,6 @@
 # splitqueue
 
-A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram, and send videos to your TikTok inbox as drafts, right away or at a time you choose. It never changes your files.
+A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram, and send videos to your TikTok inbox as drafts, right away or at a time you choose. It can also turn images into a video. It never changes your files.
 
 ## Run
 
@@ -8,7 +8,7 @@ A local planner for your videos and images. Sort each one to Instagram, TikTok a
 
 Then open http://localhost:4747. To use another port: `PORT=4848 npm start`.
 
-Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the folder picker. Without `zenity`, paste the folder path under **Folders**. iPhone HEIC photos need `python3` with GdkPixbuf, Pillow and the HEIF image loader (`heif-gdk-pixbuf`), and reminders need `notify-send`. Facebook logins open in a private window of your default browser. Linux Mint has all of these.
+Needs Node 20 or newer. `ffmpeg` makes the thumbnails and videos, and `zenity` opens the folder picker. Without `zenity`, paste the folder path under **Folders**. iPhone HEIC photos need `python3` with GdkPixbuf, Pillow and the HEIF image loader (`heif-gdk-pixbuf`), and reminders need `notify-send`. Facebook logins open in a private window of your default browser. Linux Mint has all of these.
 
 ## Use
 
@@ -47,6 +47,22 @@ Click **Select** at the top left of the Library or Timeline. A click anywhere on
 
 - **In the Library,** the bar at the top sorts everything you selected to a platform or makes a carousel. The numbers are the slide order.
 - **In the Timeline,** each card is one item on one platform. Drag any selected card to move them all, or use the bar to move them to a day, clear their dates or mark them posted. One Undo reverses all of it.
+
+## Make a video of images
+
+Tall pictures get white borders as Instagram photos, and TikTok only takes videos from splitqueue. As a video, they fit both.
+
+1. In the Library, click **Select**, choose images in the order you want them, and click **Make video**. Or open a carousel and click **Make video** there, to use its slides.
+2. Choose how long each image shows, and whether they crossfade. The window says how long the video gets and where it's saved.
+3. Click **Make video**. You can close the window and carry on: a button in the corner shows how far it is, and opens the window again if you want to cancel. When it's ready, the video opens, so you can write its caption, choose platforms and set a date. If you're busy with something else by then, you get a message with an **Open** button.
+
+- **The video** is an MP4 of 1080 × 1920 at 30 frames a second, with a silent soundtrack. Add music in the TikTok app.
+- **Images are never cropped or stretched.** One of another shape has a blurred, enlarged copy of itself behind it. See-through parts turn white, and a GIF shows its first picture.
+- **The crossfade** takes half a second, at the end of each image's time, so it doesn't change the total length.
+- **Length:** at least 3 seconds, for Instagram, and at most 10 minutes, for TikTok.
+- **It's saved** in a folder called `splitqueue videos`, inside the added folder that holds the first image. It's called after that image or the carousel, with a number if that name is taken.
+- **Carousels with videos in them** can't be used. Take the videos out first.
+- **One at a time** in each workspace. If something goes wrong or splitqueue stops, no half-finished video is left behind.
 
 ## Workspaces
 
@@ -111,7 +127,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 |---|---|
 | `core/` | The rules: sorting, dates, carousels, what's overdue, what's on which day, what can be published. The page uses these files too, so each rule is written once. |
 | `services/` | The steps behind each action, such as following renamed files or publishing a post. |
-| `adapters/` | Everything outside the app: saved data, app keys, media files, ffmpeg and the desktop. `meta/` is Facebook and Instagram, `tiktok/` is TikTok, and `logins.js` is what logging in to them has in common. |
+| `adapters/` | Everything outside the app: saved data, app keys, media files, ffmpeg and the desktop. `media.js` makes pictures and `video.js` makes videos. `meta/` is Facebook and Instagram, `tiktok/` is TikTok, and `logins.js` is what logging in to them has in common. |
 | `http/` | The web server. It reads a request, calls a service and sends the answer. |
 | `public/` | The page. `app.js` starts it, and `ui/` has one file per screen. |
 

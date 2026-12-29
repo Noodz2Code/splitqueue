@@ -31,7 +31,7 @@ export function createHandler({ projects, reminders, meta, tiktok, mediaCache, t
     const { projects: summaries, folders, lost, media } = await projects.scan(project);
     return {
       project, projects: summaries, folders, lost, media, reminder: reminders.status(), jobs: projects.jobs(),
-      accounts: meta.status(project), tiktok: tiktok.status(project),
+      accounts: meta.status(project), tiktok: tiktok.status(project), video: projects.find(project)?.videos.status() || null,
     };
   }
 
@@ -71,6 +71,8 @@ export function createHandler({ projects, reminders, meta, tiktok, mediaCache, t
     '/api/project': ({ name }, { project }) => projects.rename(project.id, name),
     '/api/publish': (body, { publishing }) => publishing.start(body),
     '/api/schedule': (body, { publishing }) => publishing.schedule(body),
+    '/api/video': (body, { videos }) => videos.start(body),
+    '/api/video/cancel': (body, { videos }) => videos.cancel(),
   };
 
   /** The addresses for logging in to a service. Its name is in /api/ first, and in /auth/ second. */
@@ -101,6 +103,7 @@ export function createHandler({ projects, reminders, meta, tiktok, mediaCache, t
       const { publishing } = projects.get(searchParams.get('project'));
       sendJson(res, 200, await publishing.check(String(id), platform));
     },
+    'GET /api/video': (req, res, { searchParams }) => sendJson(res, 200, projects.get(searchParams.get('project')).videos.progress()),
     ...loginRoutes('accounts', 'meta', meta),
     ...loginRoutes('tiktok', 'tiktok', tiktok),
   };

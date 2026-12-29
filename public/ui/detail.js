@@ -4,6 +4,7 @@ import { KEYS } from '../../core/platforms.js';
 import { captionLength, captionOf, captionPart, saveCaptions } from './captions.js';
 import { ungroup } from './carousels.js';
 import { $, fmtDay, fmtFull, h } from './dom.js';
+import { openMakeVideo } from './make-video.js';
 import { closedTo, openedFrom, stepped } from './motion.js';
 import { platformRow, sameDay } from './rows.js';
 import { carouselName, slidesPart } from './slides.js';
@@ -100,7 +101,9 @@ const body = (item) => [
   sameDay(item),
   isGroup(item) && carouselName(item),
   fileLine(item),
-  isGroup(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel'),
+  isGroup(item) && h('div', { class: 'actions' },
+    !inAll() && h('button', { type: 'button', class: 'btn', 'data-key': 'make-video', onclick: () => openMakeVideo([item.id]) }, 'Make video'),
+    h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel')),
 ].flat().filter(Boolean);
 
 export function renderDetail() {
