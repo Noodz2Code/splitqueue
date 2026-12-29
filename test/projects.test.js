@@ -17,7 +17,7 @@ test('a plan from before projects becomes the first project, with everything in 
   await app.launch();
   const now = await app.state();
   const [{ id: picture, mtime }] = now.media;
-  assert.deepEqual(now.projects, [{ id: now.project, name: 'My workspace', folders: 1, items: 1, sorted: 1, carousels: 0, account: null, tiktok: null, planned: true, late: 0, next: dayFromNow(1),
+  assert.deepEqual(now.projects, [{ id: now.project, name: 'My workspace', folders: 1, items: 1, sorted: 1, carousels: 0, account: null, tiktok: null, keys: false, planned: true, late: 0, next: dayFromNow(1),
     upcoming: [{ id: picture, name: 'a.jpg', date: dayFromNow(1), platforms: ['tiktok'], cover: { id: picture, mtime } }], covers: [{ id: picture, mtime }] }]);
   assert.equal(now.media[0].sorted.tiktok.date, dayFromNow(1));
   assert.equal(now.reminder.time, '08:00');
@@ -106,7 +106,7 @@ test('each project has its own login and Page', async (t) => {
   await assert.rejects(app.post(`/api/publish?project=${second}`, { id, platform: 'facebook' }), /Log in to Facebook in this workspace first/);
   await app.logIn(second);
   const { accounts } = await app.post(`/api/accounts/page?project=${second}`, { id: '10' });
-  assert.deepEqual([accounts.facebook, accounts.others], ['Plain Page', 1]);
+  assert.equal(accounts.facebook, 'Plain Page');
   assert.equal((await state(app, first)).accounts.facebook, 'Linked Page');
 
   for (const project of [first, second]) await set(app, project, id, 'facebook', { date: null });
@@ -224,14 +224,15 @@ test('logging out of one project leaves the others logged in', async (t) => {
   await app.logIn(first);
   await app.post('/api/accounts/app', { appId: '1234567890', appSecret: 'b'.repeat(32) });
   assert.deepEqual(await connected(), [true, false], 'a new secret for the same app keeps logins');
+  await app.logIn(third);
   await app.post('/api/accounts/app', { appId: '9999999999', appSecret: 'b'.repeat(32) });
-  assert.deepEqual(await connected(), [false, false]);
+  assert.deepEqual(await connected(), [false, true], 'another app only logs out its own project');
 });
 
 test('a login’s errors stay with the project it was started from', async (t) => {
   const app = await startWithMedia(t, ['a.jpg']);
   const second = await add(app, 'Shop');
-  await app.post('/api/accounts/app', { appId: '1234567890', appSecret: 'a'.repeat(32) });
+  await app.post(`/api/accounts/app?project=${second}`, { appId: '1234567890', appSecret: 'a'.repeat(32) });
   const start = new URL((await app.fetch(`/auth/meta/start?project=${second}`)).headers.get('location'));
   const res = await app.fetch(`/auth/meta/callback?error=access_denied&state=${start.searchParams.get('state')}`);
   assert.equal(res.headers.get('location'), '/login-done?failed');

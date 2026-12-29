@@ -42,10 +42,10 @@ splitqueue opens on **Select workspace**. **Next up** below it lists what's over
 
 - **All workspaces** is one timeline of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
 - **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
-- **Facebook, Instagram and TikTok:** each workspace has its own logins, and a new one starts logged out. See [SETUP.md](SETUP.md) for using more than one Facebook account.
+- **Facebook, Instagram and TikTok:** each workspace has its own logins and its own app keys, and a new one starts without either. See [SETUP.md](SETUP.md#more-than-one-workspace).
 - **Overdue posts** in other workspaces are counted in the menu and on the start page, and the daily reminder covers all of them.
 - **Two at once:** open a workspace in a new tab to see it beside another.
-- **Deleting a workspace** deletes its plan and login, never your files. The plan is backed up first, see Backups below.
+- **Deleting a workspace** deletes its plan, logins and app keys, never your files. The plan is backed up first, see Backups below. The keys aren't, but you can copy them from the app's dashboard again.
 
 ## Show only some items
 
@@ -82,6 +82,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 - **Movement:** pictures grow from their place when you open them. If your computer is set to reduce motion, things only fade.
 - **Dates don't publish.** Reaching a date does nothing by itself. Every post needs your click.
 - **Logins** are saved in `data/accounts.json` and `data/tiktok.json`, readable only by you. Don't share the `data` folder.
+- **App keys** are in the `env` folder, in one file for each workspace, such as `env/my-shop.0123456789abcdef.env`. splitqueue makes, renames and deletes these files along with the workspace. You can also edit one by hand: refresh the page and the new keys count. Don't share this folder either. Git ignores both.
 - **Created date:** the earlier of the file's creation and last-modified times, because copying a file resets its creation time.
 - **Your plan**, with every workspace, is saved in `data/splitqueue.json`. Removing a folder keeps its plan, so adding the folder again brings it back.
 - **Renaming or moving a file** keeps its plan, as long as the file ends up in one of that workspace's folders and its content is unchanged. A file that's been edited *and* renamed looks new.
@@ -98,7 +99,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 |---|---|
 | `core/` | The rules: sorting, dates, carousels, what's overdue, what can be published. The page uses these files too, so each rule is written once. |
 | `services/` | The steps behind each action, such as following renamed files or publishing a post. |
-| `adapters/` | Everything outside the app: saved data, media files, ffmpeg, the desktop, Facebook and Instagram, and TikTok. |
+| `adapters/` | Everything outside the app: saved data, app keys, media files, ffmpeg, the desktop, Facebook and Instagram, and TikTok. |
 | `http/` | The web server. It reads a request, calls a service and sends the answer. |
 | `public/` | The page. `app.js` starts it, and `ui/` has one file per screen. |
 

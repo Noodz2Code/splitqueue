@@ -144,6 +144,12 @@ export async function startApp(t, { saved } = {}) {
   app.plan = () => JSON.parse(fs.readFileSync(path.join(data, 'splitqueue.json'), 'utf8'));
   /** What's saved for the first project. */
   app.accounts = () => JSON.parse(fs.readFileSync(path.join(data, 'accounts.json'), 'utf8'));
+  /** The app keys file of a project, as { name, text, mode }. */
+  app.env = (id) => {
+    const dir = path.join(root, 'env');
+    const name = fs.readdirSync(dir).find((f) => f.endsWith(`.${id}.env`));
+    return name && { name, file: path.join(dir, name), text: fs.readFileSync(path.join(dir, name), 'utf8'), mode: fs.statSync(path.join(dir, name)).mode & 0o777 };
+  };
   app.project = () => app.plan().projects[0];
   app.read = (name) => (fs.existsSync(path.join(root, name)) ? fs.readFileSync(path.join(root, name), 'utf8') : '');
   app.item = async (name) => (await app.state()).media.find((m) => m.name === name);
@@ -163,7 +169,7 @@ export async function startApp(t, { saved } = {}) {
     return dated(file);
   };
   app.logIn = async (project = '') => {
-    await app.post('/api/accounts/app', { appId: '1234567890', appSecret: 'a'.repeat(32) });
+    await app.post(`/api/accounts/app?${project && `project=${project}`}`, { appId: '1234567890', appSecret: 'a'.repeat(32) });
     const start = await app.fetch(`/auth/meta/start?${project && `project=${project}`}`);
     const { searchParams } = new URL(start.headers.get('location'));
     await app.fetch(`/auth/meta/callback?code=ok&state=${searchParams.get('state')}`);

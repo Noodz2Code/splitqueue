@@ -49,14 +49,14 @@ export function createHandler({ workspace, reminders, meta, tiktok, mediaCache, 
 
   // Each of these gets the request's JSON, makes one change, and answers with the new state. These are for the whole app.
   const settings = {
-    '/api/accounts/app': (body) => meta.setApp(body),
-    '/api/tiktok/app': (body) => tiktok.setApp(body),
     '/api/reminder': ({ time }) => reminders.setTime(time),
     '/api/reminder/test': () => reminders.sendTest(),
   };
 
   // These are for one project, and get that too.
   const changes = {
+    '/api/accounts/app': (body, { project }) => meta.setApp(project.id, body),
+    '/api/tiktok/app': (body, { project }) => tiktok.setApp(project.id, body),
     '/api/accounts/page': ({ id }, { project }) => meta.choosePage(project.id, id),
     '/api/accounts/disconnect': (body, { project }) => meta.disconnect(project.id),
     '/api/tiktok/disconnect': (body, { project }) => tiktok.disconnect(project.id),

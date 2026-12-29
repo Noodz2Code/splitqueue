@@ -6,7 +6,7 @@ You need a Facebook Page you manage, and an Instagram business or creator accoun
 
 Meta changes its dashboard often, so some labels may differ from what's written here.
 
-## 1. Create your Meta app (once)
+## 1. Create your Meta app
 
 1. Go to https://developers.facebook.com/apps/ and log in. Register as a developer if it asks.
 2. Create an app, with any name and your email.
@@ -27,13 +27,14 @@ You don't need App Review to publish to your own Page and Instagram account. It'
 
 ### More than one workspace
 
-Every workspace logs in separately, through the same Meta app. You only enter the App ID and Secret once.
+Every workspace has its own App ID and App Secret, and logs in separately. splitqueue asks for the keys the first time you log in from a workspace, and keeps them in that workspace's file in the `env` folder. To change them later, log out and click **Log in to Facebook**, then **Use a different app** in the message at the top.
 
-- **The same Facebook account, another Page:** log in from the other workspace, then choose its Page with the Facebook button at the top. When Facebook asks which Pages to allow, select the Pages of all your workspaces, because leaving one out may disconnect it.
-- **A different Facebook account:**
+- **Another Meta app:** create it with the Facebook account you'll log in with, as in step 1, and enter its keys in the workspace. The other workspaces stay as they are.
+- **The same app and Facebook account, another Page:** enter the same keys in the other workspace and log in, then choose its Page with the Facebook button at the top. When Facebook asks which Pages to allow, select the Pages of all your workspaces, because leaving one out may disconnect it.
+- **The same app, a different Facebook account:**
   1. In your Meta app's dashboard, open **App roles** and add that account, for example as a tester or developer. Without a role, Meta won't let it give the publishing permissions unless the app passes App Review.
   2. Log in to Facebook with that account and accept the invitation. It may be under https://developers.facebook.com/requests.
-  3. In splitqueue, open the workspace, click **Log in to Facebook**, and log in with that account.
+  3. In splitqueue, open the workspace, enter the same keys, and log in with that account.
 
 Every login opens in a private window of your default browser, so Facebook asks who you are each time, and your normal windows stay logged in as they were. Private windows share their logins with each other, so close any others that are logged in to Facebook first.
 
@@ -51,7 +52,7 @@ Connect splitqueue before switching, because Meta may refuse the localhost addre
 - **No Instagram account:** link it to your Page in the Page's settings, then log out and log in.
 - **Invalid Scopes:** the permissions it names aren't added to your app yet. Do step 1.5, then log in again.
 - **Login expired:** Meta logins can end after about 60 days or a password change. Click your account at the top, then **Log out**, and log in.
-- **This app is not currently accessible:** the Facebook account you're logging in with probably has no role on your Meta app. See "A different Facebook account" above. If it's the account that made the app, look for a warning on the app's dashboard.
+- **This app is not currently accessible:** the Facebook account you're logging in with probably has no role on your Meta app. See "The same app, a different Facebook account" above. Or the workspace has the keys of the wrong app: click **Use a different app**. If it's the account that made the app, look for a warning on the app's dashboard.
 
 ## TikTok
 
@@ -63,7 +64,7 @@ What TikTok doesn't allow a personal app to do:
 - **Posting directly** would only make private posts until TikTok approves the app, and its rules say it doesn't approve tools made for your own accounts.
 - **Captions** don't travel with a draft. Use **Copy caption** in splitqueue.
 
-### 1. Create your TikTok app (once)
+### 1. Create your TikTok app
 
 TikTok changes this site often, so some labels may differ.
 
@@ -80,7 +81,7 @@ TikTok changes this site often, so some labels may differ.
 2. Paste the **Client key** and **Client secret** of the sandbox. Treat the secret like a password.
 3. Click **Save and log in**, log in to TikTok in the private window that opens, and allow both permissions.
 
-Every workspace logs in separately, and can use a different TikTok account.
+Every workspace has its own keys and login, so it can use a different TikTok app and account. To use one app for several workspaces, enter the same keys in each.
 
 ### 3. Send a video
 

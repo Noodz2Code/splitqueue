@@ -1,2 +1,4 @@
 # Your plan, thumbnails and login tokens
 data/
+# The app keys of each workspace
+/env/

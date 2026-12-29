@@ -1,6 +1,6 @@
 // Facebook Page and Instagram login and publishing, through Meta's Graph API.
 // Sign-in happens on facebook.com. This file only ever sees the access tokens Meta sends back, and they stay in
-// data/accounts.json, readable by you alone. Every project has its own login, and they all go through one Meta app. Nothing is published unless publish() is called for one item.
+// data/accounts.json, readable by you alone. Every project has its own login, through the Meta app whose keys are in its env file. Nothing is published unless publish() is called for one item.
 // The rules for what may be published are in core/publishing.js.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -22,13 +22,12 @@ const WAIT_MS = 10 * 60 * 1000;
 const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'];
 const MAX_WIDTH = { facebook: 2048, instagram: 1440 };
 
-export function createMeta({ dataDir, port, projects }) {
+export function createMeta({ dataDir, port, projects, env }) {
   const FILE = path.join(dataDir, 'accounts.json');
   const REDIRECT = `http://localhost:${port}/auth/meta/callback`;
-  let app = { appId: undefined, appSecret: undefined };
-  let accounts = {}; // project id -> { user, token, expires, pages: [{ id, name, token, instagram }], pageId, missing }
+  let accounts = {}; // project id -> { appId, user, token, expires, pages: [{ id, name, token, instagram }], pageId, missing }
   const errors = new Map(); // project id -> what went wrong with its last login. Under null: a login nobody here started.
-  let logins = new Map(); // state -> { project, until }: when it stops being valid
+  let logins = new Map(); // state -> { project, app, until }: when it stops being valid
   const finished = new Map(); // project id -> how many logins came back, so the page can tell when one does
 
   if (fs.existsSync(FILE)) {
@@ -36,18 +35,28 @@ export function createMeta({ dataDir, port, projects }) {
     catch (e) { console.error(`Could not read ${FILE}: ${e.message}. Log in again.`); }
   }
   function open({ appId, appSecret, accounts: saved, pageId, ...login }) {
-    app = { appId, appSecret };
-    if (saved) { accounts = saved; return; }
-    if (!login.token) return;
+    if (saved) accounts = saved;
     // There used to be one login for all projects. It stays with the first one, and with any that chose a Page for itself.
     // The others start logged out, so nothing can go to a Page that wasn't meant for them.
-    projects.forEach((p, i) => { if (!i || p.pageId) accounts[p.id] = { ...login, pageId: p.pageId || pageId }; });
+    else if (login.token) projects.forEach((p, i) => { if (!i || p.pageId) accounts[p.id] = { ...login, pageId: p.pageId || pageId }; });
+    if (!appId) return;
+    // There used to be one app for all projects too. The ones that logged in through it keep it, and so does the first one.
+    projects.forEach((p, i) => {
+      if (accounts[p.id]) accounts[p.id].appId = appId;
+      if ((!i || accounts[p.id]) && !env.read(p.id).META_APP_ID) env.write(p.id, { META_APP_ID: appId, META_APP_SECRET: appSecret });
+    });
     save();
   }
   function save() {
-    fs.writeFileSync(`${FILE}.tmp`, JSON.stringify({ ...app, accounts }, null, 2), { mode: 0o600 });
+    fs.writeFileSync(`${FILE}.tmp`, JSON.stringify({ accounts }, null, 2), { mode: 0o600 });
     fs.renameSync(`${FILE}.tmp`, FILE);
   }
+  function appOf(project) {
+    const { META_APP_ID: appId, META_APP_SECRET: appSecret } = env.read(project);
+    return { appId, appSecret };
+  }
+  /** A project's login, if it has one. A login belongs to the app it was made with, so with another app's keys it doesn't count. */
+  const accountOf = (project) => (accounts[project]?.appId === appOf(project).appId ? accounts[project] : undefined);
 
   // ---------- requests
 
@@ -76,24 +85,25 @@ export function createMeta({ dataDir, port, projects }) {
 
   // ---------- login
 
-  function setApp({ appId, appSecret }) {
+  function setApp(project, { appId, appSecret }) {
     const id = String(appId || '').trim();
     const secret = String(appSecret || '').trim();
     if (!/^\d{5,25}$/.test(id)) throw new UserError('The App ID is a number, shown at the top of your app’s dashboard.');
     if (!/^[0-9a-f]{32}$/i.test(secret)) throw new UserError('The App Secret is 32 letters and numbers. Copy it from App settings > Basic.');
-    if (id !== app.appId) accounts = {}; // logins belong to the app they were made with
-    app = { appId: id, appSecret: secret };
-    errors.clear();
-    save();
+    env.write(project, { META_APP_ID: id, META_APP_SECRET: secret });
+    errors.delete(null);
+    errors.delete(project);
+    if (accounts[project] && !accountOf(project)) { delete accounts[project]; save(); }
   }
 
   /** The facebook.com address to sign in at for a project. withBusiness also asks for Pages held in a business portfolio. */
   function loginUrl(project, withBusiness) {
-    if (!app.appId) throw new UserError('Add your Meta app’s ID and secret first.');
+    const app = appOf(project);
+    if (!app.appId || !app.appSecret) throw new UserError('Add this workspace’s App ID and App Secret first.');
     const now = Date.now();
     logins = new Map([...logins].filter(([, l]) => l.until > now));
     const state = crypto.randomBytes(16).toString('hex');
-    logins.set(state, { project, until: now + 15 * 60000 });
+    logins.set(state, { project, app, until: now + 15 * 60000 });
     return `${DIALOG}/${VERSION}/dialog/oauth?${new URLSearchParams({
       client_id: app.appId, redirect_uri: REDIRECT, state, response_type: 'code', auth_type: 'rerequest',
       scope: [...SCOPES, ...(withBusiness ? ['business_management'] : [])].join(','),
@@ -113,7 +123,7 @@ export function createMeta({ dataDir, port, projects }) {
       if (query.get('error')) {
         throw new UserError(query.get('error') === 'access_denied' ? 'Login was cancelled.' : `Meta said: ${query.get('error_description') || query.get('error')}`);
       }
-      const keys = { client_id: app.appId, client_secret: app.appSecret };
+      const keys = { client_id: login.app.appId, client_secret: login.app.appSecret };
       const short = await get('oauth/access_token', { ...keys, redirect_uri: REDIRECT, code: query.get('code') || '' });
       const long = await get('oauth/access_token', { ...keys, grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token });
       const access_token = long.access_token;
@@ -127,7 +137,7 @@ export function createMeta({ dataDir, port, projects }) {
       const ok = new Set((granted.data || []).filter((p) => p.status === 'granted').map((p) => p.permission));
       const before = accounts[project]?.pageId;
       accounts[project] = {
-        user: { id: user.id, name: user.name }, token: access_token,
+        appId: login.app.appId, user: { id: user.id, name: user.name }, token: access_token,
         expires: long.expires_in ? Date.now() + long.expires_in * 1000 : null, pages,
         pageId: (pages.find((p) => p.id === before) || pages.find((p) => p.instagram) || pages[0])?.id || null,
         missing: SCOPES.filter((s) => !ok.has(s)),
@@ -143,30 +153,31 @@ export function createMeta({ dataDir, port, projects }) {
 
   /** Chooses the Facebook Page, and the Instagram account linked to it, that a project publishes to. */
   function choosePage(project, id) {
-    if (!accounts[project]?.pages.some((p) => p.id === id)) throw new UserError('That Page is not connected.');
+    if (!accountOf(project)?.pages.some((p) => p.id === id)) throw new UserError('That Page is not connected.');
     accounts[project].pageId = id;
     save();
   }
 
   async function disconnect(project) {
-    const { user, token } = accounts[project] || {};
+    const { appId, user, token } = accounts[project] || {};
     delete accounts[project];
     errors.delete(project);
     save(); // forget the tokens here first, whatever Meta answers
     // Meta takes the app off the whole Facebook account, which would log out any other project using the same one.
-    if (!token || Object.values(accounts).some((a) => a.user.id === user.id)) return;
+    if (!token || Object.values(accounts).some((a) => a.appId === appId && a.user.id === user.id)) return;
     try { await send(`${GRAPH}/${VERSION}/${user.id}/permissions?${new URLSearchParams({ access_token: token })}`, { method: 'DELETE' }); }
     catch { errors.set(project, 'Logged out here, but Meta didn’t confirm. You can also remove the app in Facebook under Settings > Business integrations or Apps and websites.'); }
   }
 
-  const pageOf = (project) => accounts[project]?.pages.find((p) => p.id === accounts[project].pageId);
+  const pageOf = (project) => accountOf(project)?.pages.find((p) => p.id === accounts[project].pageId);
 
   /** What the page may know about a project's login. Tokens and the app secret never leave the server. */
   function status(project) {
-    const account = accounts[project] || {};
+    const account = accountOf(project) || {};
+    const { appId, appSecret } = appOf(project);
     const page = pageOf(project);
     return {
-      app: app.appId || null, others: Object.keys(accounts).filter((id) => id !== project).length, redirect: REDIRECT, connected: Boolean(account.token), user: account.user?.name || null,
+      app: (appSecret && appId) || null, redirect: REDIRECT, connected: Boolean(account.token), user: account.user?.name || null,
       pages: (account.pages || []).map((p) => ({ id: p.id, name: p.name })), pageId: page?.id || null,
       facebook: page?.name || null, instagram: page?.instagram?.username || null, missing: account.missing || [], finished: finished.get(project) || 0, error: errors.get(project) || errors.get(null) || null,
     };

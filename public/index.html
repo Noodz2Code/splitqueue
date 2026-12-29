@@ -133,7 +133,7 @@
       <button type="button" class="link" id="change-app">Change App ID and Secret</button>
     </div>
     <form id="app-form" class="keys" novalidate hidden>
-      <p>Before the first login, Meta needs you to register splitqueue as your own app. It’s free, and you only do it once. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
+      <p>Meta needs you to register splitqueue as your own app. It’s free. You can use one app for several workspaces, by entering the same keys in each. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
       <ol>
         <li>Create an app at <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a>.</li>
         <li>If it asks for a redirect address, use <code id="redirect"></code></li>
@@ -143,8 +143,7 @@
       <input id="app-id" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
       <label for="app-secret">App Secret</label>
       <input id="app-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
-      <p class="field-note">Saved only on this computer, in data/accounts.json.</p>
-      <p class="field-note" id="app-shared"></p>
+      <p class="field-note">For this workspace only. Saved on this computer, in its own file in the env folder.</p>
       <button type="submit" class="btn primary">Save and log in</button>
     </form>
   </dialog>
@@ -168,7 +167,7 @@
       <button type="button" class="link" id="tiktok-change">Change Client key and secret</button>
     </div>
     <form id="tiktok-form" class="keys" novalidate hidden>
-      <p>Before the first login, TikTok needs you to register splitqueue as your own app. You only do it once. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
+      <p>TikTok needs you to register splitqueue as your own app. You can use one app for several workspaces, by entering the same keys in each. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
       <ol>
         <li>Create an app at <a href="https://developers.tiktok.com/apps/" target="_blank" rel="noopener">developers.tiktok.com/apps</a>, and add a sandbox with your TikTok account in it.</li>
         <li>For Login Kit on desktop, use this redirect address: <code id="tiktok-redirect"></code></li>
@@ -178,8 +177,7 @@
       <input id="tiktok-key" type="text" autocomplete="off" spellcheck="false">
       <label for="tiktok-secret">Client secret</label>
       <input id="tiktok-secret" type="password" autocomplete="off" spellcheck="false">
-      <p class="field-note">Saved only on this computer, in data/tiktok.json.</p>
-      <p class="field-note" id="tiktok-shared"></p>
+      <p class="field-note">For this workspace only. Saved on this computer, in its own file in the env folder.</p>
       <button type="submit" class="btn primary">Save and log in</button>
     </form>
   </dialog>
