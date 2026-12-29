@@ -1,4 +1,4 @@
-// The dialog that publishes one item.
+// The dialog that publishes one item, or sends it to TikTok as a draft.
 import { dayDate } from '../../core/days.js';
 import { PLATFORMS } from '../../core/platforms.js';
 import { openAccounts } from './accounts.js';
@@ -6,6 +6,7 @@ import { captionOf, saveCaptions, typeCaption } from './captions.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
 import { inAll, plainId, projectOf, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
+import { openTiktok } from './tiktok.js';
 
 let publishing = null; // { id, platform, ready, max }
 
@@ -18,15 +19,16 @@ function captionCount() {
 function publishError(message) { $('publish-error').textContent = message || ''; $('publish-error').hidden = !message; }
 
 export async function openPublish(item, platform) {
-  if (!inAll() && !ui.state.accounts.connected) { openAccounts(); return; } // with all of them together, the check below says it
+  const draft = platform === 'tiktok';
+  if (!inAll() && !(draft ? ui.state.tiktok : ui.state.accounts).connected) { (draft ? openTiktok : openAccounts)(); return; } // with all of them together, the check below says it
   const cover = item.slides?.[0] || item;
   const mine = { id: item.id, platform, ready: false, max: 0 };
   publishing = mine;
-  $('publish-title').textContent = `Publish to ${PLATFORMS[platform]}`;
+  $('publish-title').textContent = `${draft ? 'Send' : 'Publish'} to ${PLATFORMS[platform]}`;
   $('publish-thumb').src = `/thumb/${cover.id}?v=${cover.mtime}`;
   $('publish-name').textContent = item.name;
   $('publish-to').textContent = 'Checking…';
-  $('publish-go').textContent = 'Publish now';
+  $('publish-go').textContent = draft ? 'Send to inbox' : 'Publish now';
   $('caption').value = captionOf(item);
   $('publish-notes').replaceChildren();
   publishError('');
@@ -38,9 +40,9 @@ export async function openPublish(item, platform) {
     if (publishing !== mine) return;
     mine.ready = !check.problems.length;
     mine.max = check.captionMax;
-    $('publish-to').textContent = `${item.slides ? `Carousel of ${item.slides.length}. ` : ''}${check.account ? `Goes public on ${check.account} right away.` : 'No account connected.'}`;
+    $('publish-to').textContent = `${item.slides ? `Carousel of ${item.slides.length}. ` : ''}${!check.account ? 'No account connected.' : draft ? `Goes to the TikTok inbox of ${check.account}.` : `Goes public on ${check.account} right away.`}`;
     const { date } = item.sorted[platform];
-    if (date > today()) check.notes.unshift(`It’s planned for ${fmtDay(dayDate(date))}, but this publishes it now.`);
+    if (date > today() && !draft) check.notes.unshift(`It’s planned for ${fmtDay(dayDate(date))}, but this publishes it now.`);
     $('publish-notes').replaceChildren(
       ...check.problems.map((text) => h('p', { class: 'warning' }, warnIcon(), h('span', {}, text))),
       ...check.notes.map((text) => h('p', { class: 'note' }, text)));

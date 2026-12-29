@@ -12,7 +12,8 @@
 //   removed: { filePath: { platform: entry } }, what a platform held when it was switched off, so switching it on restores it
 //   files: { filePath: { size, mtime, ino, mark } }, how to recognise a planned file after it's renamed or moved
 // }
-// An entry is { date: 'YYYY-MM-DD' | null, posted: isoDate | null, link? }. A platform having one means the
+// An entry is { date: 'YYYY-MM-DD' | null, posted: isoDate | null, link?, sent? }. sent is when it went
+// to the TikTok inbox as a draft. A platform having one means the
 // file is sorted to it. Each platform has its own date and posted mark.
 import { isDay } from './days.js';
 import { UserError } from './errors.js';
@@ -98,16 +99,16 @@ export const isLate = ({ date, posted }, today) => Boolean(date) && !posted && d
 
 export const cleanLink = (link) => (/^https:\/\/(www\.)?(facebook|instagram)\.com\//.test(link || '') ? link : undefined);
 
-/** Checks one platform entry from the page: null (not sorted there) or { date, posted, link }. */
+/** Checks one platform entry from the page: null (not sorted there) or { date, posted, link, sent }. */
 export function cleanEntry(value, now) {
   if (value === null) return null;
-  const { date = null, posted = null, link } = value || {};
+  const { date = null, posted = null, link, sent } = value || {};
   if (date !== null) {
     if (!isDay(date)) throw new UserError('That is not a valid date.');
     if (Math.abs(Date.parse(date) - now) > TWO_YEARS) throw new UserError('Pick a date within two years of today.');
   }
   if (posted !== null && Number.isNaN(Date.parse(posted))) throw new UserError('That is not a valid posted time.');
-  return { date, posted, link: cleanLink(link) };
+  return { date, posted, link: cleanLink(link), ...(sent && !Number.isNaN(Date.parse(sent)) && { sent: String(sent) }) };
 }
 
 export const cleanCaption = (text) => String(text || '').trim().slice(0, 60000);
@@ -131,8 +132,8 @@ export function setEntry(plan, { group, file }, platform, entry, restore) {
     delete removed[platform];
   } else {
     // One click takes an item off a platform, so its date and posted mark are kept for when it goes back on.
-    const { date, posted, link } = sorted[platform] || {};
-    if (date || posted || link) removed[platform] = sorted[platform];
+    const { date, posted, link, sent } = sorted[platform] || {};
+    if (date || posted || link || sent) removed[platform] = sorted[platform];
     delete sorted[platform];
   }
   if (!group && isEmpty(sorted)) delete plan.items[file];

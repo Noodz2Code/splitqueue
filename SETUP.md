@@ -1,4 +1,6 @@
-# Connect Facebook and Instagram
+# Connect Facebook, Instagram and TikTok
+
+The first three sections are for Facebook and Instagram. TikTok has [its own](#tiktok).
 
 You need a Facebook Page you manage, and an Instagram business or creator account linked to that Page. Personal profiles can't be published to.
 
@@ -49,3 +51,46 @@ Connect splitqueue before switching, because Meta may refuse the localhost addre
 - **No Instagram account:** link it to your Page in the Page's settings, then log out and log in.
 - **Invalid Scopes:** the permissions it names aren't added to your app yet. Do step 1.5, then log in again.
 - **Login expired:** Meta logins can end after about 60 days or a password change. Click your account at the top, then **Log out**, and log in.
+- **This app is not currently accessible:** the Facebook account you're logging in with probably has no role on your Meta app. See "A different Facebook account" above. If it's the account that made the app, look for a warning on the app's dashboard.
+
+## TikTok
+
+splitqueue can send **videos** to your TikTok inbox as drafts. You finish them in the TikTok app, where you add the caption and choose who can see it.
+
+What TikTok doesn't allow a personal app to do:
+
+- **Pictures and photo carousels** can't be sent, because TikTok only fetches them from a website you own. Post those in the TikTok app.
+- **Posting directly** would only make private posts until TikTok approves the app, and its rules say it doesn't approve tools made for your own accounts.
+- **Captions** don't travel with a draft. Use **Copy caption** in splitqueue.
+
+### 1. Create your TikTok app (once)
+
+TikTok changes this site often, so some labels may differ.
+
+1. Go to https://developers.tiktok.com/apps/, log in and connect an app.
+2. Create a **sandbox** for it. That lets you use the app without sending it in for review.
+3. In the sandbox, add the products **Login Kit** and **Content Posting API**.
+4. In Login Kit, choose **Desktop** and add this redirect address: `http://localhost:4747/auth/tiktok/callback`. If you start splitqueue on another port, use that number.
+5. Check that the scopes `user.info.basic` and `video.upload` are there.
+6. Under the sandbox's **target users**, add the TikTok accounts you'll log in with, up to 10. It can take an hour before they work.
+
+### 2. Connect
+
+1. In splitqueue, open a workspace and click **Log in to TikTok** at the top.
+2. Paste the **Client key** and **Client secret** of the sandbox. Treat the secret like a password.
+3. Click **Save and log in**, log in to TikTok in the private window that opens, and allow both permissions.
+
+Every workspace logs in separately, and can use a different TikTok account.
+
+### 3. Send a video
+
+Open a video, switch on TikTok and click **Send to TikTok**. Then open the notification in your TikTok inbox to finish and post it, and tick **Posted** in splitqueue.
+
+**Try one unimportant video first.** TikTok says a sandbox has limits on public videos, without saying whether that covers drafts you post yourself. Check that you can choose who sees it before you rely on this.
+
+### If something goes wrong
+
+- **An error about the redirect address or client key:** check step 1.4, and that you copied the sandbox's keys, not the other ones.
+- **You can't log in at all:** the account isn't one of the sandbox's target users yet.
+- **At most 5 unposted drafts a day:** post or delete some in the TikTok app.
+- **The video is refused:** it has to be MP4, MOV or WebM, up to 10 minutes, with sides of 360 to 4096 pixels and 23 to 60 frames a second.

@@ -1,4 +1,4 @@
-// All the projects. Each has its own folders, plan and Facebook login, and its own library, planning and publishing.
+// All the projects. Each has its own folders, plan and logins, and its own library, planning and publishing.
 import crypto from 'node:crypto';
 import { dayKey } from '../core/days.js';
 import { UserError } from '../core/errors.js';
@@ -9,13 +9,13 @@ import { createPublishing } from './publishing.js';
 
 const UPCOMING = 6; // posts of each project that the start page can show
 
-export function createWorkspace({ store: { plan: saved, save, backup }, mediaCache, meta }) {
+export function createWorkspace({ store: { plan: saved, save, backup }, mediaCache, meta, tiktok }) {
   const opened = new Map(); // project id -> { project, library, planning, publishing }
   function open(project) {
     if (!opened.has(project.id)) {
       const store = { plan: project, save };
       const library = createLibrary(store);
-      const publishing = createPublishing({ store, library, mediaCache, meta });
+      const publishing = createPublishing({ store, library, mediaCache, meta, tiktok });
       opened.set(project.id, { project, library, publishing, planning: createPlanning({ store, library, publishing }) });
     }
     return opened.get(project.id);
@@ -42,7 +42,7 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     return {
       id: project.id, name: project.name, folders: folders.length, items: media.length,
       sorted: media.filter((m) => m.kind !== 'carousel' && platformsOf(m).length).length, carousels: media.filter((m) => m.kind === 'carousel').length,
-      account: meta.status(project.id).facebook,
+      account: meta.status(project.id).facebook, tiktok: tiktok.status(project.id).user,
       planned: media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)),
       late: posts.filter((e) => isLate(e, today)).reduce((n, e) => n + e.platforms.length, 0),
       next: posts.find((e) => e.date >= today)?.date || null,
@@ -84,7 +84,7 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     save();
   }
 
-  /** Deletes a project, its plan and its login. The files in its folders aren't touched. */
+  /** Deletes a project, its plan and its logins. The files in its folders aren't touched. */
   function remove(id) {
     if (get(id).publishing.isBusy()) throw new UserError('Something in this workspace is being published. Wait until that’s finished.');
     if (saved.projects.length === 1) throw new UserError('This is your only workspace, so it can’t be deleted.');
@@ -92,7 +92,8 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
     saved.projects = saved.projects.filter((p) => p.id !== id);
     opened.delete(id);
     save();
-    meta.disconnect(id); // no need to wait for Meta: the login is already gone from here
+    meta.disconnect(id); // no need to wait for an answer: the logins are already gone from here
+    tiktok.disconnect(id);
   }
 
   return { find, get, viewOf, scan, scanAll, findMedia, add, rename, remove, jobs: () => all().flatMap((p) => p.publishing.jobs()) };

@@ -21,7 +21,7 @@ function pageFile(pathname) {
   return file && fs.existsSync(file) ? file : null;
 }
 
-export function createHandler({ workspace, reminders, meta, mediaCache, token }) {
+export function createHandler({ workspace, reminders, meta, tiktok, mediaCache, token }) {
   /**
    * Everything the page shows. Every change answers with this, so the page is up to date at once.
    * project in the address says which project a request is about. A page that shows more than that one, or none, adds view.
@@ -29,7 +29,7 @@ export function createHandler({ workspace, reminders, meta, mediaCache, token })
   async function state({ searchParams }) {
     const project = workspace.viewOf(searchParams.get('view') || searchParams.get('project') || workspace.get().project.id);
     const { projects, folders, lost, media } = await workspace.scan(project);
-    return { project, projects, folders, lost, reminder: reminders.status(), accounts: meta.status(project), jobs: workspace.jobs(), media };
+    return { project, projects, folders, lost, reminder: reminders.status(), accounts: meta.status(project), tiktok: tiktok.status(project), jobs: workspace.jobs(), media };
   }
 
   async function sendMedia(req, res, id) {
@@ -50,6 +50,7 @@ export function createHandler({ workspace, reminders, meta, mediaCache, token })
   // Each of these gets the request's JSON, makes one change, and answers with the new state. These are for the whole app.
   const settings = {
     '/api/accounts/app': (body) => meta.setApp(body),
+    '/api/tiktok/app': (body) => tiktok.setApp(body),
     '/api/reminder': ({ time }) => reminders.setTime(time),
     '/api/reminder/test': () => reminders.sendTest(),
   };
@@ -58,6 +59,7 @@ export function createHandler({ workspace, reminders, meta, mediaCache, token })
   const changes = {
     '/api/accounts/page': ({ id }, { project }) => meta.choosePage(project.id, id),
     '/api/accounts/disconnect': (body, { project }) => meta.disconnect(project.id),
+    '/api/tiktok/disconnect': (body, { project }) => tiktok.disconnect(project.id),
     '/api/caption': (body, { planning }) => planning.changeCaption(body),
     '/api/folders': (body, { library }) => library.addFolder(body.path),
     '/api/forget': ({ key }, { planning }) => planning.forget(String(key)),
@@ -85,6 +87,14 @@ export function createHandler({ workspace, reminders, meta, mediaCache, token })
       await openPrivately(`http://${req.headers.host}/auth/meta/start?project=${project.id}${business ? '&business' : ''}`);
       sendJson(res, 200, {});
     },
+    'POST /api/tiktok/login': async (req, res, { searchParams }) => {
+      await readJson(req);
+      const { project } = workspace.get(searchParams.get('project'));
+      await openPrivately(`http://${req.headers.host}/auth/tiktok/start?project=${project.id}`);
+      sendJson(res, 200, {});
+    },
+    'GET /auth/tiktok/start': (req, res, { searchParams }) => redirect(res, tiktok.loginUrl(workspace.get(searchParams.get('project')).project.id)),
+    'GET /auth/tiktok/callback': async (req, res, { searchParams }) => redirect(res, await tiktok.finishLogin(searchParams) ? '/login-done' : '/login-done?failed'),
     'GET /auth/meta/start': (req, res, { searchParams }) => {
       const { project } = workspace.get(searchParams.get('project'));
       redirect(res, meta.loginUrl(project.id, searchParams.has('business')));

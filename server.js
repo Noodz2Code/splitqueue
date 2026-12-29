@@ -6,6 +6,7 @@ import { createLock } from './adapters/lock.js';
 import { createMediaCache } from './adapters/media.js';
 import { createMeta } from './adapters/meta.js';
 import { createStore } from './adapters/store.js';
+import { createTiktok } from './adapters/tiktok.js';
 import { createHandler } from './http/routes.js';
 import { createServer } from './http/server.js';
 import { createReminders } from './services/reminders.js';
@@ -25,10 +26,11 @@ try { store = createStore(DATA_DIR); } catch (e) { stop(e.message); }
 const lock = createLock(DATA_DIR);
 const mediaCache = createMediaCache(DATA_DIR);
 const meta = createMeta({ dataDir: DATA_DIR, port: PORT, projects: store.plan.projects });
-const workspace = createWorkspace({ store, mediaCache, meta });
+const tiktok = createTiktok({ dataDir: DATA_DIR, port: PORT });
+const workspace = createWorkspace({ store, mediaCache, meta, tiktok });
 const reminders = createReminders({ store, workspace, url: `http://localhost:${PORT}` });
 
-const server = createServer(PORT, createHandler({ workspace, reminders, meta, mediaCache, token: lock.token }));
+const server = createServer(PORT, createHandler({ workspace, reminders, meta, tiktok, mediaCache, token: lock.token }));
 server.on('error', (e) => stop(e.code === 'EADDRINUSE'
   ? `Port ${PORT} is in use. If that's splitqueue, open http://localhost:${PORT} or stop it first. If it's another program, try: PORT=4848 npm start` : e.message));
 

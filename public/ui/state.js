@@ -27,6 +27,7 @@ export const ui = {
   queue: [],             // the items Previous and Next go through: what the page showed when the pop-up opened
   slideIndex: 0,         // slide shown in the pop-up when a carousel is open
   loginsBefore: null,    // while a login is open in a private window: how many had finished when it started
+  tiktokBefore: null,    // the same for a TikTok login
   drag: null,            // the drag in progress, see drag.js
   pointerDown: false,
 };

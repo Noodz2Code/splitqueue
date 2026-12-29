@@ -22,7 +22,7 @@ export function renderAccounts() {
   for (const [platform, account] of [['facebook', a.facebook], ['instagram', a.instagram && `@${a.instagram}`]]) {
     const el = $(`login-${platform}`);
     el.classList.toggle('on', Boolean(account));
-    el.title = account ? `Publishing to ${account} on ${PLATFORMS[platform]}` : '';
+    el.title = account ? `Publishing to ${account} on ${PLATFORMS[platform]}` : `Log in to ${PLATFORMS[platform]}`;
     el.querySelector('span').textContent = account || (a.connected ? `Finish ${PLATFORMS[platform]} setup` : `Log in to ${PLATFORMS[platform]}`);
   }
   if ($('login-by-hand').hidden) accountsError(a.error); // otherwise it says why the link is there
@@ -80,13 +80,6 @@ $('login-instagram').addEventListener('click', logIn);
 $('accounts-close').addEventListener('click', () => $('accounts').close());
 $('accounts').addEventListener('close', () => { $('login-by-hand').hidden = true; });
 $('change-app').addEventListener('click', () => { changingApp = true; renderAccounts(); $('app-id').focus(); });
-$('copy-link').addEventListener('click', async () => {
-  const link = $('login-link');
-  getSelection().selectAllChildren(link); // so it can still be copied by hand if the browser refuses
-  try { await navigator.clipboard.writeText(link.textContent); } catch { return; }
-  $('copy-link').textContent = 'Copied';
-  setTimeout(() => { $('copy-link').textContent = 'Copy link'; }, 2500);
-});
 $('disconnect').addEventListener('click', () => accountCall('disconnect', {}));
 $('app-form').addEventListener('submit', async (e) => {
   e.preventDefault();
