@@ -88,3 +88,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
     npm test
 
 The tests run the whole app in temporary folders, with stand-ins for Meta, the folder picker and notifications. They don't touch your plan or accounts, and nothing is published. They need `ffmpeg`, plus what HEIC photos need.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
