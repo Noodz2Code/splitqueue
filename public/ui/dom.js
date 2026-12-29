@@ -70,6 +70,14 @@ export function notice(message, info, action) {
   $('notice').classList.toggle('info', Boolean(info));
   $('notice').hidden = !message;
 }
+/** The notice's buttons while a login is open in another window. If a site refuses the app itself, it never sends anyone back here. */
+export function loginButtons(stop, changeApp) {
+  const buttons = document.createDocumentFragment();
+  buttons.append(
+    h('button', { type: 'button', onclick: () => { stop(); changeApp(); } }, 'Use a different app'), ' ',
+    h('button', { type: 'button', onclick: stop }, 'Dismiss'));
+  return buttons;
+}
 export const clearError = () => { if (!$('notice').classList.contains('info') && !$('notice').querySelector('button')) notice(''); };
 
 /** Says what changed, with a button that calls again(message) to undo it, or to redo what was just undone. */

@@ -51,13 +51,14 @@ let subject = null; // the workspace being renamed or deleted, or null for a new
 function projectError(message) { $('project-error').textContent = message || ''; $('project-error').hidden = !message; }
 
 /** What's gone from splitqueue once a workspace is deleted. */
-function losses({ folders, sorted, carousels, account, tiktok }) {
+function losses({ folders, sorted, carousels, account, tiktok, keys }) {
   const planned = [[sorted, 'item'], [carousels, 'carousel']].filter(([n]) => n).map(([n, word]) => plural(n, word)).join(' and ');
   const lost = [
     folders && (folders === 1 ? 'its folder' : `its ${folders} folders`),
     planned && `the dates and posted marks of ${planned}`,
     account && `its login to ${account}`,
     tiktok && 'its TikTok login',
+    keys && 'its app keys',
   ].filter(Boolean);
   return lost.length ? `splitqueue will forget ${new Intl.ListFormat('en').format(lost)}.` : 'This workspace is empty, so nothing is lost.';
 }

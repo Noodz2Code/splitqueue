@@ -10,7 +10,7 @@ const saved = (app) => JSON.parse(fs.readFileSync(path.join(app.data, 'tiktok.js
 const paths = (app) => app.tiktok.calls.map((c) => c.path.replace('/v2/', ''));
 
 async function logIn(app, project = '') {
-  await app.post('/api/tiktok/app', keys);
+  await app.post(`/api/tiktok/app?${project && `project=${project}`}`, keys);
   const start = await app.fetch(`/auth/tiktok/start?${project && `project=${project}`}`);
   const back = new URL((await fetch(start.headers.get('location'), { redirect: 'manual' })).headers.get('location'));
   return app.fetch(back.pathname + back.search);

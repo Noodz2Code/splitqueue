@@ -1,6 +1,6 @@
 // Logging in to Facebook and Instagram. Each workspace has its own login.
 import { PLATFORMS } from '../../core/platforms.js';
-import { $, h, notice } from './dom.js';
+import { $, h, loginButtons, notice } from './dom.js';
 import { projectName, ui } from './state.js';
 import { api, apply, refresh } from './sync.js';
 
@@ -28,7 +28,6 @@ export function renderAccounts() {
   if ($('login-by-hand').hidden) accountsError(a.error); // otherwise it says why the link is there
   const own = ui.state.projects.length > 1;
   $('accounts-title').textContent = `Facebook and Instagram${own ? ` for ${projectName()}` : ''}`;
-  $('app-shared').textContent = a.others ? 'All your workspaces use this app. A different App ID logs out the others too.' : '';
   if (mode !== 'connected') return;
   const pages = h('select', { id: 'page-choice', onchange: (e) => accountCall('page', { id: e.target.value }) },
     !a.pageId && h('option', { value: '', selected: true, disabled: true }, 'Choose a Page'),
@@ -54,7 +53,7 @@ async function openLogin(business) {
     await api('POST', '/api/accounts/login', { business });
     $('accounts').close();
     notice('Log in to Facebook in the private window that just opened. This page updates when you’re done.', true,
-      h('button', { type: 'button', onclick: () => { ui.loginsBefore = null; notice(''); } }, 'Dismiss'));
+      loginButtons(() => { ui.loginsBefore = null; notice(''); }, () => { openAccounts(); changeApp(); }));
   } catch (e) {
     notice('');
     openAccounts();
@@ -74,12 +73,13 @@ function logIn() {
   else openAccounts(); // needs the app keys first, or is already logged in
 }
 export function openAccounts() { changingApp = false; renderAccounts(); if (!$('accounts').open) $('accounts').showModal(); }
+function changeApp() { changingApp = true; renderAccounts(); $('app-id').focus(); }
 
 $('login-facebook').addEventListener('click', logIn);
 $('login-instagram').addEventListener('click', logIn);
 $('accounts-close').addEventListener('click', () => $('accounts').close());
 $('accounts').addEventListener('close', () => { $('login-by-hand').hidden = true; });
-$('change-app').addEventListener('click', () => { changingApp = true; renderAccounts(); $('app-id').focus(); });
+$('change-app').addEventListener('click', changeApp);
 $('disconnect').addEventListener('click', () => accountCall('disconnect', {}));
 $('app-form').addEventListener('submit', async (e) => {
   e.preventDefault();

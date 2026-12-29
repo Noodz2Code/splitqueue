@@ -1,5 +1,5 @@
 // Logging in to TikTok. Each workspace has its own login. The other two are in accounts.js.
-import { $, h, notice } from './dom.js';
+import { $, loginButtons, notice } from './dom.js';
 import { projectName, ui } from './state.js';
 import { api, apply, refresh } from './sync.js';
 
@@ -21,7 +21,6 @@ export function renderTiktok() {
   $('tiktok-redirect').textContent = a.redirect;
   $('tiktok-user').textContent = a.user || '';
   $('tiktok-title').textContent = `TikTok${ui.state.projects.length > 1 ? ` for ${projectName()}` : ''}`;
-  $('tiktok-shared').textContent = a.others ? 'All your workspaces use this app. A different Client key logs out the others too.' : '';
   if ($('tiktok-by-hand').hidden) tiktokError(a.error || (a.connected && !a.canSend ? 'TikTok hasn’t given splitqueue permission to send videos. Log out, then log in and allow it.' : ''));
   const button = $('login-tiktok');
   button.classList.toggle('on', a.connected);
@@ -42,7 +41,7 @@ async function openLogin() {
     await api('POST', '/api/tiktok/login', {});
     $('tiktok').close();
     notice('Log in to TikTok in the private window that just opened. This page updates when you’re done.', true,
-      h('button', { type: 'button', onclick: () => { ui.tiktokBefore = null; notice(''); } }, 'Dismiss'));
+      loginButtons(() => { ui.tiktokBefore = null; notice(''); }, () => { openTiktok(); changeApp(); }));
   } catch (e) {
     notice('');
     openTiktok();
@@ -55,6 +54,8 @@ async function openLogin() {
 
 export function openTiktok() { changingApp = false; renderTiktok(); if (!$('tiktok').open) $('tiktok').showModal(); }
 
+function changeApp() { changingApp = true; renderTiktok(); $('tiktok-key').focus(); }
+
 $('login-tiktok').addEventListener('click', () => {
   if (ui.state.tiktok.app && !ui.state.tiktok.connected) openLogin();
   else openTiktok(); // needs the app keys first, or is already logged in
@@ -62,7 +63,7 @@ $('login-tiktok').addEventListener('click', () => {
 $('tiktok-login').addEventListener('click', openLogin);
 $('tiktok-close').addEventListener('click', () => $('tiktok').close());
 $('tiktok').addEventListener('close', () => { $('tiktok-by-hand').hidden = true; });
-$('tiktok-change').addEventListener('click', () => { changingApp = true; renderTiktok(); $('tiktok-key').focus(); });
+$('tiktok-change').addEventListener('click', changeApp);
 $('tiktok-logout').addEventListener('click', () => call('disconnect', {}));
 $('tiktok-form').addEventListener('submit', async (e) => {
   e.preventDefault();

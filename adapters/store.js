@@ -41,9 +41,7 @@ export function createStore(dataDir) {
   const from = saved ? saved.version || 1 : VERSION;
   if (from > VERSION) throw new Error(`${FILE} was written by a newer splitqueue. Update this copy to open it.`);
   const plan = openPlan(saved, crypto.randomBytes(8).toString('hex'));
-  if (from < VERSION) { // keep what an earlier splitqueue wrote
-    fs.copyFileSync(FILE, path.join(dataDir, `splitqueue.v${from}.json`));
-    save();
-  }
+  if (from < VERSION) fs.copyFileSync(FILE, path.join(dataDir, `splitqueue.v${from}.json`)); // keep what an earlier splitqueue wrote
+  if (!saved || from < VERSION) save(); // also when it's new, because the logins and app keys go by the first workspace's id
   return { plan, save, backup };
 }

@@ -2,6 +2,7 @@
 // This file only connects the parts and starts them. See "How the code is organised" in README.md.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createEnv } from './adapters/env.js';
 import { createLock } from './adapters/lock.js';
 import { createMediaCache } from './adapters/media.js';
 import { createMeta } from './adapters/meta.js';
@@ -25,9 +26,11 @@ let store;
 try { store = createStore(DATA_DIR); } catch (e) { stop(e.message); }
 const lock = createLock(DATA_DIR);
 const mediaCache = createMediaCache(DATA_DIR);
-const meta = createMeta({ dataDir: DATA_DIR, port: PORT, projects: store.plan.projects });
-const tiktok = createTiktok({ dataDir: DATA_DIR, port: PORT });
-const workspace = createWorkspace({ store, mediaCache, meta, tiktok });
+const env = createEnv(path.join(path.dirname(path.resolve(DATA_DIR)), 'env'), store.plan);
+const logins = { dataDir: DATA_DIR, port: PORT, projects: store.plan.projects, env };
+const meta = createMeta(logins);
+const tiktok = createTiktok(logins);
+const workspace = createWorkspace({ store, mediaCache, meta, tiktok, env });
 const reminders = createReminders({ store, workspace, url: `http://localhost:${PORT}` });
 
 const server = createServer(PORT, createHandler({ workspace, reminders, meta, tiktok, mediaCache, token: lock.token }));
