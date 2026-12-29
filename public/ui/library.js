@@ -7,8 +7,10 @@ import { $, fmtDay, h, warnIcon } from './dom.js';
 import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, warningText } from './parts.js';
 import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
 import { find, go, isGroup, render, ui } from './state.js';
+import { ofType, showAllTypes, typeMenu, typeName } from './types.js';
 
-function libraryItems() {
+/** What the platform filter shows, before the file type is looked at. */
+function sortedItems() {
   if (ui.libraryFilter === 'all') return ui.state.media;
   if (ui.libraryFilter === 'unsorted') return ui.state.media.filter((m) => !platformsOf(m).length || ui.justSorted.has(m.id));
   return ui.state.media.filter((m) => m.sorted[ui.libraryFilter]);
@@ -112,8 +114,11 @@ const LOOKS = {
 };
 
 export function libraryPage() {
-  const items = libraryItems();
-  const count = (test) => ui.state.media.filter(test).length;
+  const sorted = sortedItems();
+  const items = ofType('library', sorted);
+  const type = typeName('library');
+  const media = ofType('library', ui.state.media);
+  const count = (test) => media.filter(test).length;
   keepPicked(items.map((m) => m.id));
   const picked = [...ui.picked].map(find);
   const carousels = picked.filter(isGroup).length;
@@ -123,9 +128,9 @@ export function libraryPage() {
     return chip(p, on === picked.length || (on > 0 && 'mixed'), `Selected items on ${PLATFORMS[p]}`, `bulk-${p}`, () => toggleSort([...ui.picked], p));
   };
   const toolbar = h('div', { class: 'toolbar' }, filterBar('Show', [
-    ['all', 'All', ui.state.media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
+    ['all', 'All', media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
     ...KEYS.map((p) => [p, PLATFORMS[p], count((m) => m.sorted[p])]),
-  ], ui.libraryFilter, (key) => { ui.libraryFilter = key; ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }),
+  ], ui.libraryFilter, (key) => { ui.libraryFilter = key; ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }), typeMenu('library', sorted),
   h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library'), pickButton()));
   const bar = pickBar('Click items to select them. Shift-click selects everything in between.', [
     h('span', {}, 'Sort to'), h('div', { class: 'chips' }, KEYS.map(bulk)), picked.length > 1 && button(groupLabel, groupPicked, true),
@@ -133,6 +138,8 @@ export function libraryPage() {
   ], [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((m) => m.id));
   return [toolbar, h('div', { class: 'scroll' }, items.length
     ? LOOKS[ui.layout.library](items)
+    : type
+      ? empty(`No ${type} here`, 'Choose another file type or another filter.', showAllTypes('library'))
     : ui.libraryFilter === 'unsorted'
       ? empty('Everything is sorted', 'Drag each item onto a day in the timeline next.', button('Open timeline', () => go('timeline'), true))
       : empty(`Nothing sorted to ${PLATFORMS[ui.libraryFilter]} yet`, `Switch on ${PLATFORMS[ui.libraryFilter]} for any item to see it here. An item can be on several platforms at once.`)), bar];

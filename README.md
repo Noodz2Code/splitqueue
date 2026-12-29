@@ -39,6 +39,10 @@ splitqueue opens on **Select workspace**. Each workspace has any number of folde
 - **Two at once:** open a workspace in a new tab to see it beside another.
 - **Deleting a workspace** deletes its plan and login, never your files. The plan is backed up first, see Backups below.
 
+## Show only some file types
+
+The menu beside the platform filter shows only images, only videos, or one type such as MP4, JPG or PNG. It lists the types that are in your folders, and works together with the other filter. A carousel shows up if any of its slides is of that type. To select every MP4, choose MP4, then **Select** and **Select all**.
+
 ## Ways to show items
 
 Choose at the top right of the page, and drag **Size** to make the pictures larger or smaller. The Library and the Timeline each remember their own choices.

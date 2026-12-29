@@ -16,6 +16,7 @@ export const ui = {
   layout: Object.fromEntries(Object.entries(LAYOUTS).map(([page, options]) => [page, remembered(`${page}-layout`, Object.keys(options), 'pictures')])),
   size: Object.fromEntries(Object.keys(LAYOUTS).map((page) => [page, Number(localStorage.getItem(`${page}-size`)) || 1])), // of pictures, 1 is the usual
   libraryFilter: 'all',  // all | unsorted | a platform
+  typeFilter: { library: 'all', timeline: 'all' }, // all | image | video | a file ending such as MP4, see types.js
   postedFilter: 'all',   // all | todo | posted
   justSorted: new Set(), // stay visible under "Not sorted" until the filter changes, so more platforms can be added
   picking: null,         // while selecting several items: button | circle, whichever started it, see picking.js

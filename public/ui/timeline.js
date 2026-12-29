@@ -9,6 +9,7 @@ import { about, brands, button, filterBar, flag, layoutBar, nameButton, postedBo
 import { cardKey, donePicking, keepPicked, pickAll, pickBar, pickButton, pickCircle, pickedCards } from './picking.js';
 import { openReminder } from './reminder.js';
 import { go, inAll, isOverdue, projectName, projectOf, render, today, ui } from './state.js';
+import { ofType, showAllTypes, typeMenu, typeName } from './types.js';
 
 const DAYS_BEFORE = 14;
 const DAYS_AFTER = 60;
@@ -39,8 +40,10 @@ function card(item, platforms, dated, inLate) {
 }
 
 export function timelinePage() {
-  const dated = ui.state.media.flatMap((m) => platformsOf(m).filter((p) => m.sorted[p].date).map((p) => ({ item: m, platform: p, ...m.sorted[p] })));
-  const waiting = ui.state.media.filter((m) => undated(m).length);
+  const media = ofType('timeline', ui.state.media);
+  const type = typeName('timeline');
+  const dated = media.flatMap((m) => platformsOf(m).filter((p) => m.sorted[p].date).map((p) => ({ item: m, platform: p, ...m.sorted[p] })));
+  const waiting = media.filter((m) => undated(m).length);
   const unsorted = ui.state.media.filter((m) => !platformsOf(m).length).length;
   const done = dated.filter((d) => d.posted).length;
   const late = dated.filter(isOverdue).sort((a, b) => a.date.localeCompare(b.date));
@@ -74,13 +77,13 @@ export function timelinePage() {
       (cells.get(`${p} ${d.key}`) || []).map((m) => card(m, [p], true)))));
   }
 
-  const toLibrary = () => { ui.libraryFilter = 'unsorted'; ui.justSorted.clear(); go('library'); };
+  const toLibrary = () => { ui.libraryFilter = 'unsorted'; ui.typeFilter.library = 'all'; ui.justSorted.clear(); go('library'); };
   const tray = h('section', { class: 'tray', 'aria-label': 'Items without a date' },
     h('div', { class: 'tray-head' }, h('h2', {}, `No date yet (${waiting.length})`), allOf('without a date', waiting.map((m) => cardKey(m))),
-      h('p', {}, waiting.length ? 'Drag each one onto a day.' : 'Drag a card back here to clear its date.')),
+      h('p', {}, waiting.length ? 'Drag each one onto a day.' : type && !dated.length ? `No ${type} are sorted yet.` : 'Drag a card back here to clear its date.')),
     h('div', { class: 'tray-list' },
       waiting.map((m) => card(m, undated(m), false)),
-      !waiting.length && !dated.length && h('p', {}, inAll() ? 'Nothing is sorted yet. Open a workspace and sort its items in the Library.' : 'Sort items to a platform in the Library and they’ll wait here for a date.'),
+      !waiting.length && !dated.length && (type ? showAllTypes('timeline') : h('p', {}, inAll() ? 'Nothing is sorted yet. Open a workspace and sort its items in the Library.' : 'Sort items to a platform in the Library and they’ll wait here for a date.')),
       unsorted > 0 && !inAll() && button(`Sort ${unsorted} more in Library`, toLibrary)));
 
   // Kept out of the tray, so letting go of one of these early doesn't clear its date.
@@ -91,7 +94,7 @@ export function timelinePage() {
   keepPicked([grid, tray, overdue].filter(Boolean).flatMap((part) => [...part.querySelectorAll('[data-pick]')].map((c) => c.dataset.pick)));
   return [
     h('div', { class: 'toolbar' }, filterBar('Show', [['all', 'All', dated.length], ['todo', 'Not posted', dated.length - done], ['posted', 'Posted', done]],
-      ui.postedFilter, (key) => { ui.postedFilter = key; render(); }),
+      ui.postedFilter, (key) => { ui.postedFilter = key; render(); }), typeMenu('timeline', ui.state.media.filter((m) => platformsOf(m).length)),
     h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday), pickButton())),
     h('div', { class: `plan as-${ui.layout.timeline}` }, h('div', { class: 'side' }, overdue, tray), h('div', { class: 'scroll' }, grid)),
     timelineBar(),

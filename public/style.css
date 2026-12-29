@@ -77,6 +77,9 @@ button { cursor: pointer; }
 .filter button:hover { color: var(--ink); background: var(--ground); }
 .filter button[aria-pressed="true"] { background: var(--done-bg); color: var(--ink); font-weight: 600; }
 .filter button:focus-visible { outline-offset: -2px; }
+.types { min-height: 2.125rem; max-width: 100%; padding: 0.2rem 0.5rem; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.types:hover { border-color: var(--ink); }
+.types.on { background: var(--done-bg); border-color: var(--done); font-weight: 600; }
 #project-button { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 16rem; }
 #project-name { overflow: hidden; text-overflow: ellipsis; }
 #project-button svg, .project-tick svg { flex: none; width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
