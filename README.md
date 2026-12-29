@@ -1,0 +1,90 @@
+# splitqueue
+
+A local planner for your videos and images. Sort each one to Instagram, TikTok and Facebook, drag it onto a date, and tick it off when it's posted. It can publish to Facebook and Instagram when you click Publish and confirm. It never changes your files.
+
+## Run
+
+    npm start
+
+Then open http://localhost:4747. To use another port: `PORT=4848 npm start`.
+
+Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the folder picker. Without `zenity`, paste the folder path under **Folders**. iPhone HEIC photos need `python3` with GdkPixbuf, Pillow and the HEIF image loader (`heif-gdk-pixbuf`), and reminders need `notify-send`. Facebook logins open in a private window of your default browser. Linux Mint has all of these.
+
+## Use
+
+1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
+2. **Sort.** Switch on any number of platforms under each item, or tick several items and sort them together.
+3. **Group a carousel (optional).** Tick two or more items in slide order (the box shows when you point at one) and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, captions and posted marks.
+4. **Set dates.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
+5. **Catch up on overdue posts.** Anything past its date and not marked posted turns amber and is listed at the top left of the Timeline. Tick **Posted**, or drag it to a new day.
+6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). For anything you post yourself, tick **Posted** on its card.
+
+Click any item to preview it, or to set its dates without dragging.
+
+## Workspaces
+
+splitqueue opens on **Select workspace**. Each workspace has any number of folders, and its own dates, carousels, captions and posted marks. The button beside the splitqueue name switches to another one, and adds, renames or deletes them. Click the splitqueue name to go back to the start page.
+
+- **All workspaces** is one timeline of everything, once you have two or more. Each card says which workspace it's from. Dragging, ticking Posted and publishing work there too. To sort new files or add folders, open the workspace itself.
+- **Sharing a folder:** two workspaces can use the same folder. What you plan or mark posted in one doesn't show in the other.
+- **Facebook and Instagram:** each workspace has its own login, and a new one starts logged out. See [SETUP.md](SETUP.md) for using more than one Facebook account.
+- **Overdue posts** in other workspaces are counted in the menu and on the start page, and the daily reminder covers all of them.
+- **Two at once:** open a workspace in a new tab to see it beside another.
+- **Deleting a workspace** deletes its plan and login, never your files. The plan is backed up first, see Backups below.
+
+## Ways to show items
+
+Choose at the top right of the page, and drag **Size** to make the pictures larger or smaller. The Library and the Timeline each remember their own choices.
+
+- **Folders** (Library only): small pictures under a heading for each folder.
+- **List:** one line per item, with the full name in the Library. Best for getting through many files.
+- **Pictures:** mostly image, in its real shape. Point at one to see its name.
+
+The three icons on an item are Instagram, TikTok and Facebook. A dark one, or a light one in dark mode, is switched on.
+
+## Carousel warnings
+
+A carousel shows a warning when it may not fit a platform it's sorted to. It never stops you from planning it. Limits for posting in the platform's own app or website, checked December 2026:
+
+| Platform | Slides | Notes |
+|---|---|---|
+| Instagram | 20 | The same when publishing from splitqueue |
+| TikTok | 35 | Photos only |
+| Facebook | 80 | Also warns above 10, because sources disagree and posting tools often stop there |
+
+To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
+
+## Good to know
+
+- **Dates don't publish.** Reaching a date does nothing by itself. Every post needs your click.
+- **Logins** are saved in `data/accounts.json`, readable only by you. Don't share the `data` folder.
+- **Created date:** the earlier of the file's creation and last-modified times, because copying a file resets its creation time.
+- **Your plan**, with every workspace, is saved in `data/splitqueue.json`. Removing a folder keeps its plan, so adding the folder again brings it back.
+- **Renaming or moving a file** keeps its plan, as long as the file ends up in one of that workspace's folders and its content is unchanged. A file that's been edited *and* renamed looks new.
+- **Missing files:** if a planned file can't be found, **Folders** shows how many are missing and lists them.
+- **Switching a platform off** remembers the date, posted mark and caption. Switch it on again to get them back.
+- **Daily reminder:** at 9:00, or the time you pick on the Timeline, a desktop notification lists what's due today and overdue. The page can be closed, but splitqueue has to be running. If it wasn't at that time, the reminder comes when it next starts that day.
+- **iPhone photos (HEIC)** are previewed and published as JPEG copies, kept in `data/converted`. You can delete that folder at any time.
+- **Backups:** before the first change in any hour, the plan is copied to `data/backups`, and also just before a workspace is deleted. The newest 50 copies are kept, each with all your workspaces. To go back, stop splitqueue, copy one over `data/splitqueue.json` and start it again.
+- **One copy at a time:** a second splitqueue using the same `data` folder won't start, because the two would overwrite each other's changes.
+
+## How the code is organised
+
+| Folder | What's in it |
+|---|---|
+| `core/` | The rules: sorting, dates, carousels, what's overdue, what can be published. The page uses these files too, so each rule is written once. |
+| `services/` | The steps behind each action, such as following renamed files or publishing a post. |
+| `adapters/` | Everything outside the app: saved data, media files, ffmpeg, the desktop, and Facebook and Instagram. |
+| `http/` | The web server. It reads a request, calls a service and sends the answer. |
+| `public/` | The page. `app.js` starts it, and `ui/` has one file per screen. |
+
+`server.js` connects these and starts them. The code calls a workspace a project. Two things keep it tidy:
+
+- **`core/` imports nothing from the other folders** and doesn't read files, use the network or check the clock. It's given the plan and the time, which makes the rules easy to test.
+- **Programs that only exist on Linux** (`zenity`, `notify-send`, `xdg-open` and `xdg-settings`) are used only in `adapters/desktop.js`. Support for Windows or a Mac would start there.
+
+## Test
+
+    npm test
+
+The tests run the whole app in temporary folders, with stand-ins for Meta, the folder picker and notifications. They don't touch your plan or accounts, and nothing is published. They need `ffmpeg`, plus what HEIC photos need.
