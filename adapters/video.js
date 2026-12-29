@@ -1,3 +1,4 @@
+// TO BE REMOVED: the whole "Make video" feature. All of it came in with commit 2bf2e95, so undoing that takes it out.
 // Makes a video of images with ffmpeg, one step at a time: a full frame of each image, a short clip of each frame, and
 // then all clips together with a silent soundtrack. That way a long video needs no more memory than a short one.
 // The images are only read. Everything unfinished is in a folder of its own in the data folder, apart from the video
