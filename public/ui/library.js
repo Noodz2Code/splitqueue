@@ -6,7 +6,6 @@ import { groupPicked } from './carousels.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
 import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, toggleFilter, warningText } from './parts.js';
 import { guideStrip } from './guide.js';
-import { openMakeVideo } from './make-video.js';
 import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
 import { afterClick, eitherOf, find, folderName, go, isGroup, render, ui } from './state.js';
 import { ofType, showAllTypes, typeBar, typeName } from './types.js';
@@ -153,7 +152,6 @@ export function libraryPage() {
   h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library')));
   const bar = pickBar('Click items to select them. Shift-click selects everything in between.', [
     h('span', {}, 'Sort to'), h('div', { class: 'chips' }, KEYS.map(bulk)), picked.length > 1 && button(groupLabel, groupPicked, true),
-    button('Make video', () => openMakeVideo([...ui.picked])),
   // File name order, so slide-1, slide-2, slide-10 are numbered the way they read.
   ], [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((m) => m.id));
   const platforms = [...ui.libraryFilter].filter((key) => key !== 'unsorted').map((p) => PLATFORMS[p]);

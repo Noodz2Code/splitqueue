@@ -238,33 +238,6 @@
     </form>
   </dialog>
 
-  <dialog id="video" aria-labelledby="video-title">
-    <div class="dialog-head">
-      <h2 id="video-title"></h2>
-      <button type="button" class="btn" id="video-close">Close</button>
-    </div>
-    <form id="video-form" novalidate>
-      <ol class="slides" id="video-images" aria-label="Images in order"></ol>
-      <p class="field-note" id="video-about"></p>
-      <div class="video-choices">
-        <label>Seconds per image <input type="number" id="video-seconds" step="0.5" required></label>
-        <label>Transition <select id="video-transition"></select></label>
-        <div><span>Total length</span><output id="video-length" for="video-seconds video-transition"></output></div>
-      </div>
-      <div id="video-problems" role="status"></div>
-      <p class="video-place">Saved in <span id="video-place"></span></p>
-      <p class="error" id="video-error" role="alert" hidden></p>
-      <button type="submit" class="btn primary" id="video-go">Make video</button>
-    </form>
-    <div id="video-working">
-      <div class="video-progress"><progress id="video-bar" max="1" aria-label="Making the video"></progress><span id="video-percent"></span></div>
-      <p id="video-doing"></p>
-      <p class="field-note">You can close this window and carry on. The video opens when it’s ready.</p>
-      <button type="button" class="btn" id="video-cancel">Cancel video</button>
-    </div>
-  </dialog>
-  <button type="button" class="btn" id="video-pill" hidden></button>
-
   <div class="toast" id="toast" role="status" hidden></div>
   <script type="module" src="/app.js"></script>
 </body>

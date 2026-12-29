@@ -142,12 +142,6 @@ export function createLibrary({ plan, save }) {
     return item;
   }
 
-  /** Where a file is by now, also when it was renamed since. Null if it's no longer in the folders. */
-  async function locate({ path: file, ino, size, mtime }) {
-    await scan();
-    return mediaById.get(hash(file)) || [...mediaById.values()].find((m) => m.ino === ino && m.size === size && m.mtime === mtime) || null;
-  }
-
   /** One file or carousel by its id, with its plan. */
   async function findItem(id) {
     const item = (await scan()).media.find((m) => m.id === id);
@@ -170,7 +164,7 @@ export function createLibrary({ plan, save }) {
   }
 
   return {
-    scan, findMedia, findItem, locate, addFolder, removeFolder,
+    scan, findMedia, findItem, addFolder, removeFolder,
     has: (id) => mediaById.has(id),
     isVisible: (file) => mediaById.has(hash(file)),
     currentPath: (file) => follow(moved, file),

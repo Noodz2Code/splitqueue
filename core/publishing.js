@@ -46,9 +46,6 @@ function publishCheck(item, platform, account, sizes) {
 
 const TIKTOK = { bytes: 4e9, seconds: 600, min: 360, max: 4096 };
 
-/** The length in seconds that a video needs to fit both Instagram and TikTok. */
-export const VIDEO_SECONDS = { min: IG.videoMin, max: Math.min(IG.videoMax, TIKTOK.seconds) };
-
 /** The same for a video that goes to the TikTok inbox as a draft. */
 function draftCheck(item, account, size) {
   const problems = [];

@@ -9,7 +9,6 @@ import { chooseFolder, openFolders, renderFolders } from './ui/folders.js';
 import { guideList, isNew } from './ui/guide.js';
 import { homePage } from './ui/home.js';
 import { fillRows, holdPlace, libraryPage } from './ui/library.js';
-import { renderVideo } from './ui/make-video.js';
 import { button, empty } from './ui/parts.js';
 import { stopPicking } from './ui/picking.js';
 import { renderProjects } from './ui/projects.js';
@@ -75,7 +74,6 @@ function draw() {
   renderProjects();
   renderFolders();
   renderAccounts();
-  renderVideo();
   if (focusKey && document.activeElement?.dataset?.key !== focusKey) document.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }
 
