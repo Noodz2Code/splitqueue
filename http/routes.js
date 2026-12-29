@@ -10,12 +10,12 @@ import { readJson, redirect, sendFile, sendJson } from './respond.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = { '/': 'index.html', '/login-done': 'login-done.html' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 const FOREVER = 'private, max-age=31536000, immutable';
 
 /** The page's own files: public/, and core/ for the rules it shares with the server. Null for anything else. */
 function pageFile(pathname) {
-  const m = /^\/(?:(core|ui)\/)?([a-z-]+\.(?:js|css))$/.exec(pathname);
+  const m = /^\/(?:(core|ui)\/)?([a-z-]+\.(?:js|css|woff2))$/.exec(pathname);
   const file = PAGES[pathname] ? path.join(ROOT, 'public', PAGES[pathname])
     : m && path.join(ROOT, m[1] === 'core' ? 'core' : path.join('public', m[1] || ''), m[2]);
   return file && fs.existsSync(file) ? file : null;

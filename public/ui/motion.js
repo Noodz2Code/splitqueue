@@ -78,9 +78,9 @@ export function stepped(popup, by) {
 /** Cards that just got another day settle into place. */
 export function landed(ids) {
   for (const id of ids) {
-    document.querySelectorAll(`.cell .card[data-id="${id}"]`).forEach((el) => {
+    document.querySelectorAll(`.day .card[data-id="${id}"]`).forEach((el) => {
       if (calm.matches) fadeIn(el);
-      else el.animate([{ transform: 'scale(1.05)', boxShadow: '0 10px 28px oklch(0.2 0.02 180 / 0.3)' }, { transform: 'none', boxShadow: '0 0 0 transparent' }], { duration: 280, easing: EASE });
+      else el.animate([{ transform: 'scale(1.05)', boxShadow: '0 10px 28px rgb(0 0 0 / 0.4)' }, { transform: 'none', boxShadow: '0 0 0 transparent' }], { duration: 280, easing: EASE });
     });
   }
 }

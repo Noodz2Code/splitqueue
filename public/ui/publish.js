@@ -1,15 +1,15 @@
 // The dialog that publishes one item, or sends it to TikTok as a draft, right away or at a time you choose.
-import { addDays } from '../../core/days.js';
 import { isAhead } from '../../core/plan.js';
 import { isDraft, PLATFORMS } from '../../core/platforms.js';
 import { isLoggedIn, openAccount } from './accounts.js';
 import { captionOf, saveCaptions, typeCaption } from './captions.js';
-import { $, errorLine, h, toast } from './dom.js';
+import { $, chevron, errorLine, h, toast } from './dom.js';
 import { warningLine } from './parts.js';
-import { inAll, lastTime, momentName, plainId, projectOf, rememberTime, render, today } from './state.js';
+import { pickMoment } from './picker.js';
+import { inAll, longMoment, momentName, plainId, projectOf, rememberTime, render } from './state.js';
 import { api, apply } from './sync.js';
 
-let publishing = null; // { id, name, platform, entry, ready, max }
+let publishing = null; // { id, name, platform, entry, date, time, ready, max }
 
 function captionCount() {
   const { max } = publishing;
@@ -21,13 +21,13 @@ function captionCount() {
 
 /** With a time that's still to come, scheduling is the main button. Without one, there's only publishing now. */
 function offerTime() {
-  const { entry, platform } = publishing;
-  const [date, time] = [$('publish-date'), $('publish-time')].map((field) => (field.validity.valid ? field.value : ''));
+  const { entry, platform, date, time } = publishing;
+  $('publish-when').replaceChildren(date ? longMoment({ date, time }) : 'Pick a date and time', chevron('down'));
   const ahead = isAhead({ date, time }, Date.now());
   const already = entry.scheduled && entry.date === date && entry.time === time;
   const later = $('publish-later');
   later.hidden = !ahead || already;
-  later.disabled ||= later.hidden; // Enter in a field presses this one, so it must do nothing then
+  later.disabled ||= later.hidden;
   later.textContent = ahead ? `Schedule for ${momentName({ date, time })}` : '';
   $('publish-go').classList.toggle('primary', later.hidden);
   const [goes, now] = isDraft(platform) ? ['goes to your inbox', 'send'] : ['goes public', 'publish'];
@@ -49,7 +49,7 @@ export async function openPublish(item, platform) {
   if (!inAll() && !isLoggedIn(platform)) { openAccount(platform); return; } // with all of them together, the check below says it
   const cover = item.slides?.[0] || item;
   const entry = item.sorted[platform];
-  const mine = { id: item.id, name: item.name, platform, entry, ready: false, max: 0 };
+  const mine = { id: item.id, name: item.name, platform, entry, date: entry.date, time: entry.time, ready: false, max: 0 };
   publishing = mine;
   $('publish-title').textContent = `${draft ? 'Send' : 'Publish'} to ${PLATFORMS[platform]}`;
   $('publish-thumb').src = `/thumb/${cover.id}?v=${cover.mtime}`;
@@ -57,9 +57,6 @@ export async function openPublish(item, platform) {
   $('publish-to').textContent = 'Checking…';
   $('publish-go').textContent = draft ? 'Send now' : 'Publish now';
   $('caption').value = captionOf(item);
-  $('publish-date').value = entry.date || '';
-  $('publish-date').max = addDays(today(), 700);
-  $('publish-time').value = entry.time || lastTime();
   $('publish-notes').replaceChildren();
   publishError('');
   captionCount();
@@ -81,7 +78,10 @@ export async function openPublish(item, platform) {
 $('caption').addEventListener('input', () => { typeCaption(publishing.id, $('caption').value); captionCount(); });
 $('publish-cancel').addEventListener('click', () => $('publish').close());
 $('publish').addEventListener('close', () => { publishing = null; saveCaptions(); render(); });
-for (const field of ['publish-date', 'publish-time']) $(field).addEventListener('input', captionCount);
+$('publish-when').addEventListener('click', (e) => {
+  const { date, time } = publishing;
+  pickMoment(e.currentTarget, { label: 'Date and time to publish', date, time, done: (to) => { if (publishing) { Object.assign(publishing, to); captionCount(); } } });
+});
 
 /** Sends what's in the dialog to address, and closes it when that worked. */
 async function confirm(address, more) {
@@ -102,8 +102,8 @@ $('publish-go').addEventListener('click', () => confirm('/api/publish'));
 $('publish-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if ($('publish-later').disabled) return;
-  const { name, platform } = publishing;
-  const when = { date: $('publish-date').value, time: $('publish-time').value };
+  const { name, platform, date, time } = publishing;
+  const when = { date, time };
   if (!await confirm('/api/schedule', when)) return;
   rememberTime(when.time);
   toast(`${name} is scheduled for ${momentName(when)} on ${PLATFORMS[platform]}`);

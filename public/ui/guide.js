@@ -8,7 +8,7 @@ import { platformsOf } from '../../core/plan.js';
 const STEPS = [
   ['Add a folder', 'You’ll see every video and picture in it. splitqueue never changes your files.'],
   ['Choose platforms', 'Click Instagram, TikTok or Facebook under anything you want to post.'],
-  ['Pick a day', 'In the Timeline, drag it onto a day. Or open it and set the date and time there.'],
+  ['Pick a day', 'In the Calendar, drag it onto a day. Click the time on its card to change it.'],
 ];
 
 const remember = (value) => localStorage.setItem('guide', value);
@@ -36,7 +36,7 @@ export function guideStrip() {
   return h('div', { class: 'guide' }, h('ol', { 'aria-label': 'First steps' }, STEPS.map(([title], i) => h('li', { class: i < at ? 'done' : null, 'aria-current': i === at ? 'step' : null },
     h('span', { class: 'step' }, i < at ? checkIcon() : String(i + 1)), title))),
   h('span', { class: 'guide-text' }, STEPS[at][1]),
-  at === 2 && ui.view === 'library' && button('Open Timeline', () => go('timeline'), true), hide('Hide steps'));
+  at === 2 && ui.view === 'library' && button('Open Calendar', () => go('calendar'), true), hide('Hide steps'));
 }
 
 /** The same steps, for the page of a workspace without folders. */

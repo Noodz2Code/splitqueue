@@ -160,6 +160,6 @@ export function libraryPage() {
     : type
       ? empty(`No ${type} here`, 'Choose another file type or another filter.', showAllTypes('library'))
     : !platforms.length
-      ? empty('Everything is sorted', 'Next, give each one a day in the Timeline.', button('Open Timeline', () => go('timeline'), true))
+      ? empty('Everything is sorted', 'Next, give each one a day in the Calendar.', button('Open Calendar', () => go('calendar'), true))
       : empty(`Nothing sorted to ${eitherOf(platforms)} yet`, `Switch on ${eitherOf(platforms)} for any item to see it here. One item can go to several platforms.`))];
 }

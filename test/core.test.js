@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combineSorted, handDown, swapGroups, undoHandDown } from '../core/carousels.js';
-import { addDays, isDay, isTime, momentOf } from '../core/days.js';
+import { addDays, isDay, isTime, momentOf, readTime } from '../core/days.js';
 import { cleanEntry, isDue, isLate, newProject, openPosts, projectName, setEntry } from '../core/plan.js';
 import { carouselWarnings } from '../core/platforms.js';
 import { check, filesToMeasure } from '../core/publishing.js';
 import { dueReminder, failedReminder, newReminder, scheduledWork, shouldRemind } from '../core/schedule.js';
-import { byPlatformAndDay, datedPosts, daysAround, latePosts, waitingItems } from '../core/timeline.js';
+import { cardsOf, datedPosts, latePosts, monthDays, monthFrom, waitingCards, weekOf } from '../core/calendar.js';
 import { openPlan } from '../core/upgrade.js';
 
 const at = '2026-03-10T09:30:00.000Z';
@@ -136,7 +136,20 @@ test('drafts: what TikTok takes, and which files have to be measured for each pl
   assert.deepEqual(measured({ slides: [photo, video] }), ['a.jpg,v.mp4', '', '']);
 });
 
-test('the timeline: every date is a post, and the days reach all of them', () => {
+test('the calendar: weeks start on Monday, and months are six weeks', () => {
+  for (const day of ['2026-12-28', '2026-12-30', '2027-01-03']) assert.deepEqual([weekOf(day)[0], weekOf(day)[6]], ['2026-12-28', '2027-01-03']);
+  assert.deepEqual([0, 1, -12, 13].map((n) => monthFrom('2026-12-30', n)), ['2026-12-01', '2027-01-01', '2025-12-01', '2028-01-01']);
+  const days = monthDays('2027-02-14');
+  assert.deepEqual([days.length, days[0], days[41]], [42, '2027-02-01', '2027-03-14']);
+});
+
+test('a time can be typed in many ways', () => {
+  const read = { '18:00': '18:00', 1830: '18:30', 930: '09:30', 9: '09:00', '9.15': '09:15', '6pm': '18:00', '6:30 PM': '18:30', '12am': '00:00', '12 p.m.': '12:00', '6:05\u202fPM': '18:05' };
+  for (const [typed, time] of Object.entries(read)) assert.equal(readTime(typed), time, typed);
+  for (const typed of ['', '25:00', '18:60', 'noon', '13pm', '0am', '18:0', '-1']) assert.equal(readTime(typed), null, typed);
+});
+
+test('the calendar: every date is a post, and an item at one moment is one card', () => {
   const on = (date, posted = null) => ({ date, posted });
   const items = [
     { name: 'a', sorted: { tiktok: on('2026-03-09'), facebook: on('2026-03-12') } },
@@ -148,12 +161,15 @@ test('the timeline: every date is a post, and the days reach all of them', () =>
   const posts = datedPosts(items);
   assert.deepEqual(posts.map(says), ['a tiktok 2026-03-09', 'a facebook 2026-03-12', 'b tiktok 2026-03-09', 'c facebook 2026-03-01']);
   assert.deepEqual(latePosts(posts, '2026-03-10').map(says), ['c facebook 2026-03-01', 'a tiktok 2026-03-09'], 'longest ago first, without what was posted');
-  assert.deepEqual(waitingItems(items).map((m) => m.name), ['b']);
-  assert.deepEqual(byPlatformAndDay(posts).get('tiktok 2026-03-09').map((m) => m.name), ['a', 'b']);
-  const span = (list, today) => { const days = daysAround(list, today, { before: 2, after: 3, room: 1 }); return [days[0], days.at(-1), days.length]; };
-  assert.deepEqual(span([], '2026-03-10'), ['2026-03-08', '2026-03-13', 6]);
-  assert.deepEqual(span(posts, '2026-03-10'), ['2026-03-01', '2026-03-13', 13]);
-  assert.deepEqual(span(posts, '2026-03-04'), ['2026-03-01', '2026-03-13', 13]);
+  assert.deepEqual(waitingCards(items).map((c) => [c.item.name, c.platforms]), [['b', ['instagram']]]);
+  assert.deepEqual(waitingCards(items, (p) => p !== 'instagram'), []);
+  assert.deepEqual(datedPosts(items, (p) => p === 'facebook').map(says), ['a facebook 2026-03-12', 'c facebook 2026-03-01']);
+  const plan = (time, more) => ({ date: '2026-03-20', time, posted: null, ...more });
+  const cards = cardsOf(datedPosts([
+    { id: '1', name: 'late', sorted: { instagram: plan('18:00'), tiktok: plan('18:00', { posted: at }), facebook: plan('18:00') } },
+    { id: '2', name: 'early', sorted: { instagram: plan('09:00', { scheduled: true }), facebook: plan('09:00', { failed: 'No' }) } },
+  ]));
+  assert.deepEqual(cards.map((c) => `${c.item.name} ${c.time} ${c.platforms}`), ['early 09:00 instagram', 'early 09:00 facebook', 'late 18:00 instagram,facebook', 'late 18:00 tiktok']);
   assert.deepEqual(['2026-03-09', '2026-03-10', '2026-03-11'].map((day) => isDue(on(day), '2026-03-10')), [true, true, false]);
   assert.equal(isDue(on('2026-03-09', at), '2026-03-10'), false);
 });
@@ -239,7 +255,6 @@ test('a failed post is overdue on any day, and has its own place among what’s 
   const item = { id: 'a', name: 'a', sorted: { facebook: failed, instagram: planned('2026-03-20', '18:00'), tiktok: planned('2026-03-20', '09:00') } };
   assert.deepEqual(openPosts([item]).map((p) => [p.time, p.failed, p.platforms.join()]), [['09:00', false, 'tiktok'], ['18:00', false, 'instagram'], ['18:00', true, 'facebook']]);
   assert.deepEqual(dueReminder([{ name: 'a', sorted: { facebook: { ...failed, date: '2026-03-10' } } }], '2026-03-10').lines, ['Overdue: a (Facebook)'], 'said once');
-  assert.deepEqual(byPlatformAndDay(datedPosts([{ name: 'late', sorted: { tiktok: planned('2026-03-20', '18:00') } }, { name: 'early', sorted: { tiktok: planned('2026-03-20', '09:00') } }])).get('tiktok 2026-03-20').map((m) => m.name), ['early', 'late']);
   const say = failedReminder([{ name: 'a.jpg', platform: 'facebook', reason: 'No.' }]);
   assert.deepEqual(say, { title: 'A post didn’t go out as planned', lines: ['a.jpg (Facebook): No.'] });
   assert.equal(failedReminder(Array(9).fill({ name: 'a', platform: 'tiktok', reason: 'x', project: 'Shop' })).lines.at(-1), 'and 4 more');

@@ -3,28 +3,31 @@ import { isDue } from '../../core/plan.js';
 import { carouselWarnings, isDraft, KEYS, PLATFORMS } from '../../core/platforms.js';
 import { cancelSchedule, setDate, toggleSort } from './actions.js';
 import { captionOf } from './captions.js';
-import { $, clockIcon, copy, fmtDay, h } from './dom.js';
+import { $, chevron, clockIcon, copy, fmtDay, h } from './dom.js';
 import { chip, postedBox, warningLine } from './parts.js';
+import { pickMoment } from './picker.js';
 import { openPublish } from './publish.js';
-import { find, momentName, plainId, projectOf, today, ui } from './state.js';
-import { applyPending } from './sync.js';
-import { saveWhen, whenFields } from './when.js';
+import { find, longMoment, momentName, plainId, projectOf, today, ui } from './state.js';
 
 export function platformRow(item, p) {
   const entry = item.sorted[p];
   return h('li', {}, chip(p, Boolean(entry), `${item.name} on ${PLATFORMS[p]}`, `detail-sort-${p}`, () => toggleSort([item.id], p)),
-    entry && postedBox(item, p, 'detail'), entry && whenFields(item, p),
+    entry && postedBox(item, [p], `detail-${p}`), entry && whenButton(item, p),
     entry && sendPart(item, p),
     carouselWarnings(item, p).map(warningLine));
 }
 
 const line = (...children) => h('p', { class: 'publish-state' }, ...children);
 
-/** Opens the Publish window with the date and time as they are right now, also when they were typed just before the click. */
-async function publish(item, p) {
-  await saveWhen();
-  applyPending();
-  openPublish(find(item.id), p);
+const publish = (item, p) => openPublish(find(item.id), p);
+
+/** Its date and time on this platform. Clicking opens the picker. */
+function whenButton(item, p) {
+  const { date, time } = item.sorted[p];
+  return h('button', {
+    type: 'button', class: `when-button${date ? '' : ' unset'}`, 'data-key': `when-${p}`, 'aria-label': `Date and time for ${PLATFORMS[p]}: ${date ? longMoment({ date, time }) : 'none yet'}`,
+    onclick: (e) => pickMoment(e.currentTarget, { label: `Date and time for ${PLATFORMS[p]}`, date, time, clear: Boolean(date), done: (to) => setDate(find(item.id), [p], to.date, to.time) }),
+  }, date ? longMoment({ date, time }) : 'Pick a date and time', chevron('down'));
 }
 
 /** Under a platform's date: send it, follow the progress, or open the finished post. */

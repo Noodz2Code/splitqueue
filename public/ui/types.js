@@ -1,4 +1,4 @@
-// Showing only some types of file, such as MP4 or PNG, in the Library and in the Timeline.
+// Showing only some types of file, such as MP4 or PNG, in the Library and in the Calendar.
 import { $ } from './dom.js';
 import { button, filterBar, toggleFilter } from './parts.js';
 import { eitherOf, render, ui } from './state.js';

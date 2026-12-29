@@ -14,3 +14,14 @@ export function isDay(key) {
 /** When a day and a time come around on this computer's clock, in milliseconds. */
 export const momentOf = (day, time) => { const [hours, minutes] = time.split(':').map(Number); return dayDate(day).setHours(hours, minutes); };
 export const isTime = (key) => /^([01]\d|2[0-3]):[0-5]\d$/.test(key);
+
+/** Reads a time the way people type it: 18:00, 1800, 18.00, 6pm, 6:30 PM or just 9. Null if it isn't one. */
+export function readTime(text) {
+  const m = /^(\d{1,2})[:.h]?(\d{2})?\s*(?:([ap])\.?\s?m?\.?)?$/i.exec(String(text).trim());
+  if (!m) return null;
+  const [, typed, minutes = '00', half] = m;
+  if (half && !(typed >= 1 && typed <= 12)) return null;
+  const hours = half ? (typed % 12) + (half.toLowerCase() === 'p' ? 12 : 0) : Number(typed);
+  const time = `${pad(hours)}:${minutes}`;
+  return isTime(time) ? time : null;
+}

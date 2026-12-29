@@ -17,7 +17,7 @@ export function createReminders({ store: { plan, save }, projects, url }) {
     const items = scans.flatMap(({ project, media }) => media.map((m) => ({ ...m, project: several && project.name })));
     const reminder = dueReminder(items, today);
     const due = scans.filter(({ media }) => dueReminder(media, today));
-    return reminder && { ...reminder, url: `${url}/?project=${due.length > 1 ? ALL : due[0].project.id}#timeline` };
+    return reminder && { ...reminder, url: `${url}/?project=${due.length > 1 ? ALL : due[0].project.id}#calendar` };
   }
 
   /** Sends today's reminder if it's time and it hasn't gone out yet. Meant to be called every so often. */

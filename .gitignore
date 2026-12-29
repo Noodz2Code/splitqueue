@@ -2,3 +2,5 @@
 data/
 # The app keys of each workspace
 /env/
+# Tailwind's program, only needed to change the look
+/tools/

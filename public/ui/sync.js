@@ -43,7 +43,7 @@ export function apply(next) {
   snapshot = text;
   ui.state = next;
   if (before) announceJobs(before.jobs);
-  if (!ui.view && !atHome()) go(ui.state.media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)) ? 'timeline' : 'library');
+  if (!ui.view && !atHome()) go(ui.state.media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)) ? 'calendar' : 'library');
   else render();
 }
 

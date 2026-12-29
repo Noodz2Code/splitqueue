@@ -1,9 +1,9 @@
 // Pieces that several screens use.
-import { addDays, dayDate } from '../../core/days.js';
-import { carouselWarnings, PLATFORMS } from '../../core/platforms.js';
+import { dayDate } from '../../core/days.js';
+import { carouselWarnings, names, PLATFORMS } from '../../core/platforms.js';
 import { setPosted } from './actions.js';
 import { brandIcon, checkIcon, fmtDay, fmtFull, h, minusIcon, playIcon, plusIcon, stackIcon, warnIcon } from './dom.js';
-import { isGroup, isOverdue, LAYOUTS, momentName, render, select, today, ui } from './state.js';
+import { isGroup, isOverdue, LAYOUTS, momentName, render, select, ui } from './state.js';
 
 export const warningText = (item, platforms) => platforms.flatMap((p) => carouselWarnings(item, p));
 
@@ -66,27 +66,22 @@ export function iconChip(platform, entry, label, key, onclick) {
 /** The platforms as small icons that only inform. */
 export const brands = (platforms) => h('span', { class: 'brands' }, platforms.map((p) => h('span', { role: 'img', 'aria-label': PLATFORMS[p], title: PLATFORMS[p] }, brandIcon(p))));
 
-export function postedBox(item, platform, slot) {
-  const { date, posted } = item.sorted[platform] || {};
+/** The Posted tick for an item on one platform, or on several that are posted together. */
+export function postedBox(item, platforms, slot) {
+  const { date, posted } = item.sorted[platforms[0]] || {};
   const box = h('input', {
-    type: 'checkbox', disabled: !date && !posted, 'aria-label': `${item.name} posted on ${PLATFORMS[platform]}`,
-    'data-key': `posted-${slot}-${item.id}-${platform}`, onchange: (e) => setPosted([{ item, platforms: [platform] }], e.target.checked),
+    type: 'checkbox', disabled: !date && !posted, 'aria-label': `${item.name} posted on ${names(platforms)}`,
+    'data-key': `posted-${slot}-${item.id}`, onchange: (e) => setPosted([{ item, platforms }], e.target.checked),
   });
   box.checked = Boolean(posted);
   return h('label', { class: 'mark', title: posted ? `Marked posted ${fmtFull(posted)}` : !date ? 'Give it a date first' : null }, box, h('span', {}, 'Posted'));
 }
 
-/** A choice of day. It stops a little before the furthest day the server takes. */
-export const dateInput = (props) => h('input', { type: 'date', min: addDays(today(), -700), max: addDays(today(), 700), ...props });
-
-/** A choice of time. It can't be left empty, because everything with a date has a time. */
-export const timeInput = (props) => h('input', { type: 'time', required: true, ...props });
-
-/** A row of filters. options: [key, text, count], isOn(key): whether it's switched on. */
+/** A row of filters. options: [key, text or icon, count, name], with a name if it's an icon. isOn(key): whether it's switched on. */
 export function filterBar(label, options, isOn, onpick) {
-  return h('div', { class: 'filter', role: 'group', 'aria-label': label }, options.map(([key, text, n]) => h('button', {
-    type: 'button', 'aria-pressed': String(isOn(key)), 'data-key': `filter-${key}`, onclick: () => onpick(key),
-  }, n == null ? text : `${text} ${n}`)));
+  return h('div', { class: 'segs', role: 'group', 'aria-label': label }, options.map(([key, text, n, name]) => h('button', {
+    type: 'button', 'aria-pressed': String(isOn(key)), 'data-key': `filter-${key}`, title: name, 'aria-label': name, onclick: () => onpick(key),
+  }, text, n != null && h('span', { class: 'count-of' }, String(n)))));
 }
 
 /** Several filters of a row can be on together, and then show what fits any of them. 'all' switches them all off. */
@@ -96,7 +91,7 @@ export function toggleFilter(chosen, key) {
 }
 
 /** Switches how a page shows its items. This browser remembers it. */
-export const layoutBar = (page) => h('div', { class: 'filter', role: 'group', 'aria-label': 'Show items as' }, Object.entries(LAYOUTS[page]).map(([key, text]) => h('button', {
+export const layoutBar = (page) => h('div', { class: 'segs', role: 'group', 'aria-label': 'Show items as' }, Object.entries(LAYOUTS[page]).map(([key, text]) => h('button', {
   type: 'button', 'aria-pressed': String(key === ui.layout[page]), 'data-key': `layout-${key}`,
   onclick: () => { ui.layout[page] = key; localStorage.setItem(`${page}-layout`, key); render(); },
 }, text)));
