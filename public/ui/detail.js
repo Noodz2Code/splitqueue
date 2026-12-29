@@ -1,0 +1,135 @@
+// The pop-up for one item, with its dates, posted marks, publishing and slides.
+import { addDays } from '../../core/days.js';
+import { canPublish, carouselWarnings, KEYS, PLATFORMS, plural } from '../../core/platforms.js';
+import { setDate, toggleSort } from './actions.js';
+import { editGroup, moveSlide, takeOut, ungroup } from './carousels.js';
+import { $, fmtFull, h, warnIcon } from './dom.js';
+import { startSlideDrag } from './drag.js';
+import { chip, images, postedBox } from './parts.js';
+import { openPublish } from './publish.js';
+import { find, inAll, isGroup, plainId, projectName, projectOf, today, ui } from './state.js';
+
+export function select(id) {
+  if (id !== ui.selected) ui.slideIndex = 0;
+  ui.selected = id;
+  document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id || ui.picked.has(c.dataset.id)));
+  renderDetail();
+  if (id) $('detail').querySelector('[data-key=detail-close]').focus();
+}
+
+export function closeDetail() {
+  const id = ui.selected;
+  select(null);
+  document.querySelector(`[data-id="${id}"] .name`)?.focus({ preventScroll: true });
+}
+
+/** Redrawing between mouse down and mouse up would remove the button being clicked, so wait for the click. */
+function redrawAfterClick() {
+  if (ui.pointerDown) window.addEventListener('pointerup', () => setTimeout(renderDetail, 50), { once: true });
+  else setTimeout(renderDetail);
+}
+
+/** Under a platform's date: publish it, follow the progress, or open the finished post. */
+function publishPart(item, p) {
+  const entry = item.sorted[p];
+  if (!entry || !canPublish(p)) return null;
+  const job = ui.state.jobs.find((j) => j.id === plainId(item.id) && j.platform === p && j.project === projectOf(item.id));
+  if (job?.status === 'working') return h('p', { class: 'publish-state', role: 'status' }, `Publishing: ${job.step}…`);
+  if (entry.posted) return entry.link && h('p', { class: 'publish-state' }, h('a', { href: entry.link, target: '_blank', rel: 'noopener' }, `View on ${PLATFORMS[p]}`));
+  return [
+    job?.status === 'failed' && h('p', { class: 'warning' }, warnIcon(), h('span', {}, `Not published. ${job.error}`)),
+    h('div', { class: 'publish-state' }, h('button', { type: 'button', class: 'btn', 'data-key': `publish-${p}`, onclick: () => openPublish(item, p) }, `Publish to ${PLATFORMS[p]}…`)),
+  ];
+}
+
+function detailRow(item, p) {
+  const entry = item.sorted[p];
+  const date = entry && h('input', {
+    type: 'date', value: entry.date, min: addDays(today(), -700), max: addDays(today(), 700),
+    'aria-label': `Date for ${PLATFORMS[p]}`, 'data-key': `date-${p}`,
+    onchange: (e) => { if (e.target.validity.valid) setDate(find(item.id), [p], e.target.value || null); },
+    onblur: redrawAfterClick,
+  });
+  return h('li', {}, chip(p, Boolean(entry), `${item.name} on ${PLATFORMS[p]}`, `detail-sort-${p}`, () => toggleSort([item.id], p)),
+    date, entry && postedBox(item, p, 'detail'),
+    publishPart(item, p),
+    carouselWarnings(item, p).map((text) => h('p', { class: 'warning' }, warnIcon(), h('span', {}, text))));
+}
+
+function showSlide(index) {
+  ui.slideIndex = index;
+  renderDetail();
+}
+
+function carouselPart(item) {
+  const last = item.slides.length - 1;
+  const step = (label, to) => h('button', { type: 'button', class: 'btn', disabled: to < 0 || to > last, 'data-key': `slide-${label}`,
+    onclick: () => moveSlide(item, ui.slideIndex, to) }, label);
+  return [
+    h('p', { class: 'slide-name' }, `Slide ${ui.slideIndex + 1} of ${last + 1}: ${item.slides[ui.slideIndex].name}`),
+    h('ol', { class: 'slides' }, item.slides.map((m, i) => {
+      const src = `/thumb/${m.id}?v=${m.mtime}`;
+      const img = images.get(`slide-${m.id}`) || h('img', { src, alt: '', draggable: 'false' });
+      images.set(`slide-${m.id}`, img);
+      if (img.getAttribute('src') !== src) img.src = src;
+      return h('li', {}, h('button', {
+        type: 'button', class: 'slide', 'data-index': i, 'data-key': `slide-${i}`, 'aria-current': i === ui.slideIndex ? 'true' : null,
+        'aria-label': `Slide ${i + 1}, ${m.name}`, onclick: () => showSlide(i), onpointerdown: (e) => startSlideDrag(e, item, i),
+      }, img, h('span', { class: 'order' }, String(i + 1))));
+    })),
+    h('p', { class: 'slide-hint' }, 'Drag slides to reorder them.',
+      item.missing > 0 && ` ${plural(item.missing, 'file')} can’t be found right now.`),
+    h('div', { class: 'slide-tools' }, step('Move earlier', ui.slideIndex - 1), step('Move later', ui.slideIndex + 1),
+      h('button', { type: 'button', class: 'btn', 'data-key': 'slide-out', onclick: () => takeOut(item, ui.slideIndex) }, 'Take out slide')),
+  ];
+}
+
+const carouselName = (item) => h('label', { class: 'group-name' }, 'Carousel name', h('input', {
+  type: 'text', value: item.name, maxlength: 120, 'data-key': 'group-name', onblur: redrawAfterClick,
+  onchange: (e) => { const name = e.target.value.trim(); if (name && name !== item.name) editGroup(find(item.id), { name }, `Renamed to ${name}`); },
+}));
+
+/** Everything behind the pop-up is out of reach while it's open, except messages and their Undo button. */
+function showPopup(open) {
+  $('detail').hidden = $('backdrop').hidden = !open;
+  $('main').inert = document.querySelector('.bar').inert = open;
+}
+$('backdrop').addEventListener('click', closeDetail);
+
+export function renderDetail() {
+  const popup = $('detail');
+  const item = ui.state.media.find((m) => m.id === ui.selected);
+  if (!item) { ui.selected = null; showPopup(false); popup.replaceChildren(); delete popup.dataset.item; return; }
+  // Keep the same player when only dates or marks changed, so playback isn't interrupted.
+  if (isGroup(item)) ui.slideIndex = Math.min(ui.slideIndex, item.slides.length - 1);
+  const shown = isGroup(item) ? item.slides[ui.slideIndex] : item;
+  const focusKey = popup.contains(document.activeElement) && document.activeElement.dataset.key;
+  const src = `/media/${shown.id}?v=${shown.mtime}`;
+  const same = popup.dataset.item === item.id;
+  const oldMedia = same && popup.querySelector('[data-src]');
+  if (oldMedia?.dataset?.src !== src) {
+    const media = h('div', { 'data-src': src });
+    const el = shown.kind === 'image' ? h('img', { src, alt: shown.name }) : h('video', { src, controls: true, preload: 'metadata' });
+    el.addEventListener('error', () => { if (el.isConnected) media.replaceChildren(h('p', { class: 'loading' }, 'Your browser can’t show this file. Open it in another app instead.')); });
+    media.append(el);
+    if (oldMedia) oldMedia.replaceWith(media);
+    else popup.replaceChildren(h('div', { class: 'detail-head' }, h('h2', { id: 'detail-title' }, item.name),
+      h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close')), media, h('div', { 'data-part': 'body' }));
+  }
+  popup.dataset.item = item.id;
+  popup.style.setProperty('--ratio', isGroup(item) ? Math.max(1, item.ratio || 1) : item.ratio || 1); // slides can have other shapes than the first
+  showPopup(true);
+  popup.querySelector('h2').textContent = item.name;
+  // Redrawing a field while someone types in it would reset what they've typed. Its blur redraws instead.
+  if (same && ['date', 'text'].includes(document.activeElement?.type) && popup.contains(document.activeElement)) return;
+  const parts = [
+    isGroup(item) && carouselPart(item),
+    h('ul', { class: 'status' }, KEYS.map((p) => detailRow(item, p))),
+    isGroup(item) && carouselName(item),
+    h('dl', {}, inAll() && [h('dt', {}, 'Workspace'), h('dd', {}, h('a', { href: `/?project=${projectOf(item.id)}#timeline` }, projectName(projectOf(item.id))))],
+      h('dt', {}, 'Created'), h('dd', {}, fmtFull(item.created)), h('dt', {}, 'Folder'), h('dd', {}, item.folder)),
+    isGroup(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel'),
+  ];
+  popup.querySelector('[data-part=body]').replaceChildren(...parts.flat().filter(Boolean));
+  if (focusKey && !popup.contains(document.activeElement)) popup.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
+}

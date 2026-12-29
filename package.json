@@ -1,0 +1,14 @@
+{
+  "name": "splitqueue",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local timeline of created videos, by social platform",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module"
+}

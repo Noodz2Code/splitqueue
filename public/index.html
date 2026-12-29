@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>splitqueue</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='%232a7d5b'%3E%3Crect x='1' y='2' width='8' height='3' rx='1'/%3E%3Crect x='5' y='6.5' width='10' height='3' rx='1'/%3E%3Crect x='3' y='11' width='6' height='3' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1><a href="/" title="Select workspace">splitqueue</a></h1>
+    <button type="button" class="btn" id="project-button" popovertarget="projects" aria-label="Workspace" hidden>
+      <span id="project-name"></span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+    </button>
+    <div id="projects" popover aria-label="Workspaces">
+      <nav id="project-list" aria-label="Workspaces"></nav>
+      <div class="project-tools">
+        <button type="button" class="btn" id="project-new">New workspace</button>
+        <button type="button" class="btn" id="project-edit">Rename or delete</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Pages" hidden>
+      <a href="#library" id="tab-library">Library</a>
+      <a href="#timeline" id="tab-timeline">Timeline</a>
+    </nav>
+    <div class="bar-end">
+      <button type="button" class="btn login facebook" id="login-facebook" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg><span>Log in to Facebook</span></button>
+      <button type="button" class="btn login instagram" id="login-instagram" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4a4 4 0 1 1-3.4-3.4 4 4 0 0 1 3.4 3.4zM17.5 6.5h.01"/></svg><span>Log in to Instagram</span></button>
+      <button type="button" class="btn" id="manage" hidden>Folders</button>
+      <button type="button" class="btn" id="add" hidden>Add folder</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="alert" hidden></div>
+
+  <div class="work">
+    <main id="main" tabindex="-1"><p class="loading">Reading your folders…</p></main>
+  </div>
+  <div id="backdrop" hidden></div>
+  <section id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden></section>
+
+  <dialog id="folders" aria-labelledby="folders-title">
+    <div class="dialog-head">
+      <h2 id="folders-title">Folders</h2>
+      <button type="button" class="btn" id="folders-close">Close</button>
+    </div>
+    <section id="folder-list" aria-label="Added folders"></section>
+    <p class="field-note" id="folder-keeps">Removing a folder keeps its dates and posted marks, in case you add it again. Your files aren’t touched.</p>
+    <form id="add-form" novalidate>
+      <label for="path">Add a folder by pasting its path</label>
+      <div class="path-row">
+        <input id="path" name="path" type="text" placeholder="/home/you/Videos" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn primary">Add</button>
+      </div>
+      <p class="error" id="add-error" role="alert" hidden></p>
+    </form>
+  </dialog>
+
+  <dialog id="project" aria-labelledby="project-title">
+    <div class="dialog-head">
+      <h2 id="project-title"></h2>
+      <button type="button" class="btn" id="project-close">Close</button>
+    </div>
+    <form id="project-form" novalidate>
+      <label for="project-input">Name</label>
+      <div class="path-row">
+        <input id="project-input" type="text" maxlength="60" autocomplete="off">
+        <button type="submit" class="btn primary" id="project-save"></button>
+      </div>
+      <p class="error" id="project-error" role="alert" hidden></p>
+      <p class="field-note" id="project-note">A workspace has its own folders, dates, posted marks, and Facebook and Instagram login.</p>
+    </form>
+    <div id="project-delete">
+      <p id="project-loses"></p>
+      <button type="button" class="btn danger" id="project-delete-go">Delete workspace</button>
+    </div>
+  </dialog>
+
+  <dialog id="reminder" aria-labelledby="reminder-title">
+    <div class="dialog-head">
+      <h2 id="reminder-title">Daily reminder</h2>
+      <button type="button" class="btn" id="reminder-close">Close</button>
+    </div>
+    <p>A desktop notification of what’s due today and overdue in all your workspaces. This page can be closed, but splitqueue has to be running. If nothing is due, nothing is sent.</p>
+    <form id="reminder-form" novalidate>
+      <div class="reminder-row">
+        <label><input type="checkbox" id="reminder-on"> Remind me at</label>
+        <input type="time" id="reminder-time" aria-label="Reminder time">
+      </div>
+      <p class="error" id="reminder-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="btn primary">Save</button>
+        <button type="button" class="btn" id="reminder-test">Send one now</button>
+      </div>
+      <p class="field-note" id="reminder-note" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="accounts" aria-labelledby="accounts-title">
+    <div class="dialog-head">
+      <h2 id="accounts-title">Facebook and Instagram</h2>
+      <button type="button" class="btn" id="accounts-close">Close</button>
+    </div>
+    <p class="error" id="accounts-error" role="alert" hidden></p>
+    <div class="path-row" id="login-by-hand" hidden><code id="login-link"></code><button type="button" class="btn" id="copy-link">Copy link</button></div>
+    <div id="accounts-connected" hidden>
+      <dl id="accounts-list"></dl>
+      <div class="actions">
+        <button type="button" class="btn" id="disconnect">Log out</button>
+      </div>
+    </div>
+    <div id="accounts-ready" hidden>
+      <p>Both buttons log in through Facebook, in a private window. Instagram posts go through the Facebook Page your Instagram account is linked to.</p>
+      <p class="field-note">splitqueue never sees your password, and nothing is published until you confirm a post.</p>
+      <div class="actions">
+        <button type="button" class="btn login facebook" data-login><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg><span>Log in to Facebook</span></button>
+        <button type="button" class="btn login instagram" data-login><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.4a4 4 0 1 1-3.4-3.4 4 4 0 0 1 3.4 3.4zM17.5 6.5h.01"/></svg><span>Log in to Instagram</span></button>
+      </div>
+      <button type="button" class="link" id="change-app">Change App ID and Secret</button>
+    </div>
+    <form id="app-form" novalidate hidden>
+      <p>Before the first login, Meta needs you to register splitqueue as your own app. It’s free, and you only do it once. <strong>SETUP.md</strong> in the splitqueue folder has the full steps.</p>
+      <ol>
+        <li>Create an app at <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a>.</li>
+        <li>If it asks for a redirect address, use <code id="redirect"></code></li>
+        <li>Copy the two keys from App settings &gt; Basic.</li>
+      </ol>
+      <label for="app-id">App ID</label>
+      <input id="app-id" name="appId" type="text" inputmode="numeric" autocomplete="off" spellcheck="false">
+      <label for="app-secret">App Secret</label>
+      <input id="app-secret" name="appSecret" type="password" autocomplete="off" spellcheck="false">
+      <p class="field-note">Saved only on this computer, in data/accounts.json.</p>
+      <p class="field-note" id="app-shared"></p>
+      <button type="submit" class="btn primary">Save and log in</button>
+    </form>
+  </dialog>
+
+  <dialog id="publish" aria-labelledby="publish-title">
+    <div class="dialog-head">
+      <h2 id="publish-title"></h2>
+      <button type="button" class="btn" id="publish-cancel">Close</button>
+    </div>
+    <div class="publish-item"><img id="publish-thumb" alt=""><div><strong id="publish-name"></strong><p id="publish-to"></p></div></div>
+    <form id="publish-form" novalidate>
+      <label for="caption">Caption</label>
+      <textarea id="caption" rows="6"></textarea>
+      <p class="field-note" id="caption-count"></p>
+      <div id="publish-notes"></div>
+      <p class="error" id="publish-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary" id="publish-go" disabled></button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

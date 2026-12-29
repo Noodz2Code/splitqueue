@@ -1,0 +1,107 @@
+// The timeline: one row per platform, one column per day.
+import { addDays, dayDate } from '../../core/days.js';
+import { platformsOf, undated } from '../../core/plan.js';
+import { KEYS, PLATFORMS } from '../../core/platforms.js';
+import { fmtDay, fmtTime, fmtWeekday, h } from './dom.js';
+import { startDrag } from './drag.js';
+import { about, brands, button, filterBar, flag, layoutBar, nameButton, postedBox, sizeSlider, thumb, warningText } from './parts.js';
+import { openReminder } from './reminder.js';
+import { go, inAll, isOverdue, projectName, projectOf, render, today, ui } from './state.js';
+
+const DAYS_BEFORE = 14;
+const DAYS_AFTER = 60;
+
+/**
+ * One item, as a picture or as a line of the list.
+ * dated: it's for one platform's date. inLate: it's in the overdue list, where the platform and day need saying.
+ */
+function card(item, platforms, dated, inLate) {
+  const platform = dated ? platforms[0] : null;
+  const slot = inLate ? `late-${platform}` : platform || 'tray';
+  const late = platform && isOverdue(item.sorted[platform]);
+  const list = ui.layout.timeline === 'list';
+  const link = (on) => () => document.querySelectorAll(`.card[data-id="${item.id}"]`).forEach((c) => c.classList.toggle('linked', on));
+  const from = inAll() && h('span', { class: 'from', title: projectName(projectOf(item.id)) }, projectName(projectOf(item.id)));
+  const when = late && h('span', { class: 'when' }, inLate ? [brands(platforms), fmtDay(dayDate(item.sorted[platform].date))] : 'Overdue');
+  const posted = platform && postedBox(item, platform, inLate ? 'late' : 'card');
+  const name = nameButton(item, slot);
+  const classes = [list ? 'line' : 'picture', platform && item.sorted[platform].posted && 'posted', late && 'overdue', item.id === ui.selected && 'selected'];
+  return h('article', {
+    class: ['card', ...classes.filter(Boolean)].join(' '), 'data-id': item.id, onmouseenter: link(true), onmouseleave: link(false),
+    onpointerdown: (e) => startDrag(e, item, platforms),
+  }, h('div', { class: 'frame' }, thumb(item, slot), !list && about(item, name), flag(warningText(item, platforms))),
+  h('div', { class: 'info' }, list && name, from, list ? when : null, !platform && brands(platforms), !list && (posted || when) && h('div', { class: 'state' }, posted, when)),
+  list && posted);
+}
+
+export function timelinePage() {
+  const dated = ui.state.media.flatMap((m) => platformsOf(m).filter((p) => m.sorted[p].date).map((p) => ({ item: m, platform: p, ...m.sorted[p] })));
+  const waiting = ui.state.media.filter((m) => undated(m).length);
+  const unsorted = ui.state.media.filter((m) => !platformsOf(m).length).length;
+  const done = dated.filter((d) => d.posted).length;
+  const late = dated.filter(isOverdue).sort((a, b) => a.date.localeCompare(b.date));
+
+  const now = today();
+  const used = dated.map((d) => d.date);
+  const first = [addDays(now, -DAYS_BEFORE), ...used].sort()[0];
+  const last = [addDays(now, DAYS_AFTER), ...used.map((d) => addDays(d, 7))].sort().pop();
+  const days = [];
+  for (let d = first; d <= last; d = addDays(d, 1)) days.push({ key: d, date: dayDate(d) });
+  const weekend = (d) => ([0, 6].includes(d.date.getDay()) ? ' weekend' : '');
+
+  const cells = new Map();
+  for (const d of dated) {
+    if (ui.postedFilter !== 'all' && (ui.postedFilter === 'posted') !== Boolean(d.posted)) continue;
+    const key = `${d.platform} ${d.date}`;
+    cells.set(key, [...(cells.get(key) || []), d.item]);
+  }
+
+  const grid = h('div', { class: 'timeline', 'data-first': first });
+  grid.style.gridTemplateColumns = `var(--lane-w) repeat(${days.length}, var(--day-w))`;
+  const thisYear = now.slice(0, 4);
+  grid.append(h('div', { class: 'corner' }), ...days.map((d) => h('div', { class: `date${d.key === now ? ' today' : ''}${weekend(d)}`, 'data-day': d.key },
+    h('strong', {}, fmtDay(d.date) + (d.key.startsWith(thisYear) ? '' : `, ${d.key.slice(0, 4)}`)),
+    h('span', {}, d.key === now ? 'Today' : fmtWeekday(d.date)))));
+  for (const p of KEYS) {
+    const row = dated.filter((d) => d.platform === p);
+    grid.append(h('div', { class: 'lane' }, h('strong', {}, PLATFORMS[p]),
+      h('span', {}, row.length ? `${row.filter((d) => d.posted).length} of ${row.length} posted` : 'Nothing yet')),
+    ...days.map((d) => h('div', { class: `cell${weekend(d)}`, 'data-day': d.key, 'data-platform': p },
+      (cells.get(`${p} ${d.key}`) || []).map((m) => card(m, [p], true)))));
+  }
+
+  const toLibrary = () => { ui.libraryFilter = 'unsorted'; ui.justSorted.clear(); go('library'); };
+  const tray = h('section', { class: 'tray', 'aria-label': 'Items without a date' },
+    h('div', { class: 'tray-head' }, h('h2', {}, `No date yet (${waiting.length})`),
+      h('p', {}, waiting.length ? 'Drag each one onto a day.' : 'Drag a card back here to clear its date.')),
+    h('div', { class: 'tray-list' },
+      waiting.map((m) => card(m, undated(m), false)),
+      !waiting.length && !dated.length && h('p', {}, inAll() ? 'Nothing is sorted yet. Open a workspace and sort its items in the Library.' : 'Sort items to a platform in the Library and they’ll wait here for a date.'),
+      unsorted > 0 && !inAll() && button(`Sort ${unsorted} more in Library`, toLibrary)));
+
+  // Kept out of the tray, so letting go of one of these early doesn't clear its date.
+  const overdue = late.length > 0 && h('section', { class: 'late', 'aria-label': 'Overdue' },
+    h('div', { class: 'tray-head' }, h('h2', {}, `Overdue (${late.length})`), h('p', {}, 'Tick Posted or drag to a new day.')),
+    h('div', { class: 'late-list' }, late.map((d) => card(d.item, [d.platform], true, true))));
+
+  return [
+    h('div', { class: 'toolbar' }, filterBar('Show', [['all', 'All', dated.length], ['todo', 'Not posted', dated.length - done], ['posted', 'Posted', done]],
+      ui.postedFilter, (key) => { ui.postedFilter = key; render(); }),
+    h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday))),
+    h('div', { class: `plan as-${ui.layout.timeline}` }, h('div', { class: 'side' }, overdue, tray), h('div', { class: 'scroll' }, grid)),
+  ];
+}
+
+function reminderButton() {
+  const { time, error } = ui.state.reminder || {};
+  return h('button', { type: 'button', class: 'btn', 'data-key': 'reminder', title: error || 'A daily desktop notification of what’s due', onclick: openReminder },
+    error ? 'Reminder failed' : time ? `Reminder ${fmtTime(new Date(`2000-01-01T${time}`))}` : 'Reminder off');
+}
+
+export const dayWidth = () => document.querySelector('.date')?.offsetWidth || 0;
+export function showToday() {
+  const scroll = document.querySelector('.plan .scroll');
+  if (!scroll) return;
+  const edge = scroll.getBoundingClientRect().left + document.querySelector('.corner').offsetWidth;
+  scroll.scrollLeft += document.querySelector('.date.today').getBoundingClientRect().left - edge;
+}

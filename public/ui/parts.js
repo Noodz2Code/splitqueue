@@ -1,0 +1,91 @@
+// Pieces that several screens use.
+import { carouselWarnings, PLATFORMS } from '../../core/platforms.js';
+import { setPosted } from './actions.js';
+import { brandIcon, checkIcon, fmtFull, h, playIcon, stackIcon, warnIcon } from './dom.js';
+import { isGroup, LAYOUTS, render, select, ui } from './state.js';
+
+export const warningText = (item, platforms) => platforms.flatMap((p) => carouselWarnings(item, p));
+
+/** A sign that something may not fit a platform. The reasons show on hover, and in the pop-up. */
+export const flag = (problems) => problems.length > 0
+  && h('span', { class: 'flag', role: 'img', title: problems.join('\n'), 'aria-label': `Warning: ${problems.join(' ')}` }, warnIcon());
+
+export const images = new Map(); // reused between redraws, so thumbnails don't flicker
+/** large: for where it's shown big. */
+export function thumb(item, slot, large) {
+  const box = h('button', { type: 'button', class: 'thumb', tabindex: '-1', 'aria-hidden': 'true', onclick: () => select(item.id) });
+  const cover = item.slides?.[0] || item;
+  const src = `/thumb/${cover.id}?v=${cover.mtime}${large ? '&large' : ''}`;
+  const key = `${slot}-${item.id}`;
+  let img = images.get(key);
+  if (img?.getAttribute('src') !== src) {
+    img = h('img', { src, alt: '', loading: 'lazy', draggable: 'false' });
+    img.addEventListener('error', () => { img.hidden = true; });
+    images.set(key, img);
+  }
+  box.append(img);
+  if (item.kind === 'video') box.append(h('span', { class: 'play' }, playIcon()));
+  if (isGroup(item)) box.append(h('span', { class: 'play count' }, stackIcon(), String(item.slides.length)));
+  return box;
+}
+
+export const nameButton = (item, slot) => h('button', {
+  type: 'button', class: `name${!isGroup(item) && item.name.length > 22 ? ' long' : ''}`, title: `${item.name}\nCreated ${fmtFull(item.created)}`,
+  'data-key': `name-${slot}-${item.id}`, onclick: () => select(item.id),
+}, item.name.split(/(?<=[-_])|(?=\.[^.]+$)/).flatMap((part) => [part, h('wbr')])); // file names have no spaces to break at
+
+export const chip = (platform, on, label, key, onclick) => h('button', {
+  type: 'button', class: 'chip', 'aria-pressed': String(on), 'aria-label': label, 'data-key': key, onclick,
+}, on && checkIcon(), PLATFORMS[platform]);
+
+/** The strip over a picture that says what it is. The whole strip opens the item, like the picture under it. */
+export const about = (item, ...lines) => h('div', { class: 'about', onclick: (e) => { if (!e.target.closest('button')) select(item.id); } }, lines);
+
+/** The same switch as a small icon. */
+export const iconChip = (platform, on, label, key, onclick) => h('button', {
+  type: 'button', class: 'chip icon', 'aria-pressed': String(on), 'aria-label': label, title: PLATFORMS[platform], 'data-key': key, onclick,
+}, brandIcon(platform));
+
+/** The platforms as small icons that only inform. */
+export const brands = (platforms) => h('span', { class: 'brands' }, platforms.map((p) => h('span', { role: 'img', 'aria-label': PLATFORMS[p], title: PLATFORMS[p] }, brandIcon(p))));
+
+export function postedBox(item, platform, slot) {
+  const { date, posted } = item.sorted[platform] || {};
+  const box = h('input', {
+    type: 'checkbox', disabled: !date && !posted, 'aria-label': `${item.name} posted on ${PLATFORMS[platform]}`,
+    'data-key': `posted-${slot}-${item.id}-${platform}`, onchange: (e) => setPosted(item, platform, e.target.checked),
+  });
+  box.checked = Boolean(posted);
+  return h('label', { class: 'mark', title: posted ? `Marked posted ${fmtFull(posted)}` : !date ? 'Give it a date first' : null }, box, h('span', {}, 'Posted'));
+}
+
+export function filterBar(label, options, current, onpick) {
+  return h('div', { class: 'filter', role: 'group', 'aria-label': label }, options.map(([key, text, n]) => h('button', {
+    type: 'button', 'aria-pressed': String(key === current), 'data-key': `filter-${key}`, onclick: () => onpick(key),
+  }, `${text} ${n}`)));
+}
+
+/** Switches how a page shows its items. This browser remembers it. */
+export const layoutBar = (page) => h('div', { class: 'filter', role: 'group', 'aria-label': 'Show items as' }, Object.entries(LAYOUTS[page]).map(([key, text]) => h('button', {
+  type: 'button', 'aria-pressed': String(key === ui.layout[page]), 'data-key': `layout-${key}`,
+  onclick: () => { ui.layout[page] = key; localStorage.setItem(`${page}-layout`, key); render(); },
+}, text)));
+
+/** Makes a page's pictures larger or smaller as you drag. This browser remembers it. */
+export const sizeSlider = (page, arrange) => h('label', { class: 'size' }, 'Size', h('input', {
+  type: 'range', min: 0.5, max: 2, step: 0.1, value: ui.size[page], 'aria-label': 'Picture size', 'data-key': 'size',
+  oninput: (e) => {
+    ui.size[page] = Number(e.target.value);
+    localStorage.setItem(`${page}-size`, ui.size[page]);
+    const scroll = document.querySelector('.scroll');
+    const { scrollWidth, scrollHeight } = scroll;
+    document.getElementById('main').style.setProperty('--size', ui.size[page]);
+    arrange?.();
+    // Everything moves as it grows, so stay at about the same place.
+    scroll.scrollLeft *= scroll.scrollWidth / scrollWidth;
+    scroll.scrollTop *= scroll.scrollHeight / scrollHeight;
+  },
+}));
+
+export const empty = (title, text, ...buttons) => h('div', { class: 'empty' }, h('h2', {}, title), h('p', {}, text), ...buttons);
+export const button = (label, onclick, primary) => h('button', { type: 'button', class: `btn${primary ? ' primary' : ''}`, 'data-key': `btn-${label}`, onclick }, label);

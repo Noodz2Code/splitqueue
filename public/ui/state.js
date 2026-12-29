@@ -1,0 +1,50 @@
+// What the page is showing right now, shared by every screen.
+import { dayKey } from '../../core/days.js';
+import { ALL, HOME, isLate } from '../../core/plan.js';
+
+/** A choice this browser remembers, or the usual one. */
+const remembered = (key, options, usual) => (options.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : usual);
+// How items are shown: see library.js and timeline.js.
+export const LAYOUTS = { library: { folders: 'Folders', list: 'List', pictures: 'Pictures' }, timeline: { list: 'List', pictures: 'Pictures' } };
+
+export const ui = {
+  // What this page shows: a project's id, ALL, or HOME for the start page. It stays the same until the page is loaded
+  // again, so an answer that comes late, or an Undo, can't end up in another project.
+  project: new URLSearchParams(location.search).get('project') || HOME,
+  state: null,           // { project, projects, folders, lost, reminder, accounts, jobs, media }, the last answer from the server
+  view: null,            // library | timeline
+  layout: Object.fromEntries(Object.entries(LAYOUTS).map(([page, options]) => [page, remembered(`${page}-layout`, Object.keys(options), 'pictures')])),
+  size: Object.fromEntries(Object.keys(LAYOUTS).map((page) => [page, Number(localStorage.getItem(`${page}-size`)) || 1])), // of pictures, 1 is the usual
+  libraryFilter: 'all',  // all | unsorted | a platform
+  postedFilter: 'all',   // all | todo | posted
+  justSorted: new Set(), // stay visible under "Not sorted" until the filter changes, so more platforms can be added
+  picked: new Set(),     // ids ticked in the library
+  selected: null,        // id open in the pop-up
+  slideIndex: 0,         // slide shown in the pop-up when a carousel is open
+  loginsBefore: null,    // while a login is open in a private window: how many had finished when it started
+  drag: null,            // the drag in progress, see drag.js
+  pointerDown: false,
+};
+
+export const inAll = () => ui.project === ALL;
+export const atHome = () => ui.project === HOME;
+export const projectName = (id = ui.project) => (id === ALL ? 'All workspaces' : ui.state.projects.find((p) => p.id === id)?.name || '');
+// With all projects together, an item's id is `project:id`. The server wants the two apart.
+export const projectOf = (id) => (id.includes(':') ? id.split(':')[0] : ui.project);
+export const plainId = (id) => id.split(':').pop();
+
+export const today = () => dayKey(new Date());
+export const find = (id) => ui.state.media.find((m) => m.id === id);
+export const isGroup = (item) => item.kind === 'carousel';
+export const isOverdue = (entry) => isLate(entry, today());
+
+// Actions and screens need to redraw the page, and drawing needs the screens. app.js fills these in, so that no file
+// has to import one that imports it back.
+let draw;
+export const connect = (functions) => { draw = functions; };
+/** Draws everything again from ui. */
+export const render = () => draw.render();
+/** Switches to the library or the timeline. */
+export const go = (view) => draw.go(view);
+/** Opens an item in the pop-up, or closes it when id is null. */
+export const select = (id) => draw.select(id);

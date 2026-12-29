@@ -1,0 +1,42 @@
+// splitqueue: a local planner for media folders. The media files themselves are never modified.
+// This file only connects the parts and starts them. See "How the code is organised" in README.md.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createLock } from './adapters/lock.js';
+import { createMediaCache } from './adapters/media.js';
+import { createMeta } from './adapters/meta.js';
+import { createStore } from './adapters/store.js';
+import { createHandler } from './http/routes.js';
+import { createServer } from './http/server.js';
+import { createReminders } from './services/reminders.js';
+import { createWorkspace } from './services/workspace.js';
+
+const PORT = Number(process.env.PORT) || 4747;
+const DATA_DIR = process.env.SPLITQUEUE_DATA || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
+const REMINDER_CHECK_MS = 30000;
+
+function stop(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+let store;
+try { store = createStore(DATA_DIR); } catch (e) { stop(e.message); }
+const lock = createLock(DATA_DIR);
+const mediaCache = createMediaCache(DATA_DIR);
+const meta = createMeta({ dataDir: DATA_DIR, port: PORT, projects: store.plan.projects });
+const workspace = createWorkspace({ store, mediaCache, meta });
+const reminders = createReminders({ store, workspace, url: `http://localhost:${PORT}` });
+
+const server = createServer(PORT, createHandler({ workspace, reminders, meta, mediaCache, token: lock.token }));
+server.on('error', (e) => stop(e.code === 'EADDRINUSE'
+  ? `Port ${PORT} is in use. If that's splitqueue, open http://localhost:${PORT} or stop it first. If it's another program, try: PORT=4848 npm start` : e.message));
+
+const other = await lock.other();
+if (other) stop(`splitqueue is already running. Open http://localhost:${other.port}`);
+server.listen(PORT, '127.0.0.1', () => {
+  lock.take(PORT);
+  console.log(`splitqueue is running at http://localhost:${PORT}`);
+  reminders.tick();
+  setInterval(reminders.tick, REMINDER_CHECK_MS);
+});

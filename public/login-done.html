@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Back to splitqueue</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="empty">
+      <h2 id="title">You’re logged in</h2>
+      <p id="text">Close this private window and go back to splitqueue.</p>
+    </div>
+  </main>
+  <script>
+    if (location.search === '?failed') {
+      document.getElementById('title').textContent = 'The login didn’t work';
+      document.getElementById('text').textContent = 'Go back to splitqueue to see why, and to try again. You can close this private window.';
+    }
+  </script>
+</body>
+</html>
