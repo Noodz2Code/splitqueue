@@ -79,7 +79,7 @@ export const pickButton = () => h('button', {
   onclick: () => { if (ui.picking) stopPicking(); else ui.picking = 'button'; render(); },
 }, 'Select');
 
-/** The bar under the page while picking. all: every key that "Select all" picks, if there's such a button. */
+/** The bar at the top while picking. It takes the place of the header, so nothing below it moves. all: every key that "Select all" picks, if there's such a button. */
 export function pickBar(hint, actions, all) {
   if (!ui.picking) return null;
   const count = ui.picked.size;

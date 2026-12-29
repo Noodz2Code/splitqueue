@@ -6,7 +6,7 @@ import { find, isGroup, plainId, projectOf, render, select, ui } from './state.j
 import { api, apply } from './sync.js';
 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const toGroup = (item) => ({ id: item.id, name: item.name, slides: item.slides.map((m) => m.id), sorted: item.sorted });
+const toGroup = (item) => ({ id: item.id, name: item.name, slides: item.slides.map((m) => m.id), sorted: item.sorted, caption: item.caption });
 
 /** Swaps the carousels in remove for the ones in add. Undo swaps them back. */
 async function changeGroups(remove, add, message, handDown) {
@@ -22,7 +22,7 @@ export function editGroup(item, edit, message) {
   const old = Object.fromEntries(Object.keys(edit).map((key) => [key, toGroup(item)[key]]));
   return changeGroups([{ id: item.id, ...old }], [{ id: item.id, ...edit }], message);
 }
-/** Each file gets the carousel's dates, captions and posted marks. */
+/** Each file gets the carousel's dates, caption and posted marks. */
 export const ungroup = (item) => changeGroups([toGroup(item)], [], `${item.name} ungrouped. Its files keep the dates and posted marks`, true);
 
 /** Combines the picked items in the order they were picked. Any carousel among them comes first and is extended. */
@@ -33,7 +33,7 @@ export async function groupPicked() {
   const slides = ordered.flatMap((m) => (isGroup(m) ? m.slides.map((x) => x.id) : [m.id]));
   const id = groups[0]?.id || newId();
   const name = groups[0]?.name || withoutExtension(ordered[0].name);
-  if (!await changeGroups(groups.map(toGroup), [{ id, name, slides, sorted: combineSorted(ordered) }], `${name} is now a carousel of ${slides.length}`)) return;
+  if (!await changeGroups(groups.map(toGroup), [{ id, name, slides, sorted: combineSorted(ordered), caption: ordered.find((m) => m.caption)?.caption || '' }], `${name} is now a carousel of ${slides.length}`)) return;
   stopPicking();
   ui.justSorted.add(id);
   render();

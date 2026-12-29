@@ -42,9 +42,9 @@ test('sorting: dates, posted marks, and switching a platform off and on', async 
   const app = await startWithMedia(t);
   const id = app.ids['a.jpg'];
   const day = dayFromNow(3);
-  await app.set(id, 'instagram', { date: day, posted: null, caption: 'Hi', link: 'https://evil.test/x' });
+  await app.set(id, 'instagram', { date: day, posted: null, link: 'https://evil.test/x' });
   let { sorted } = await app.item('a.jpg');
-  assert.deepEqual(sorted, { instagram: { date: day, posted: null, caption: 'Hi' } });
+  assert.deepEqual(sorted, { instagram: { date: day, posted: null } });
 
   await app.set(id, 'instagram', null);
   assert.deepEqual((await app.item('a.jpg')).sorted, {});
@@ -52,8 +52,34 @@ test('sorting: dates, posted marks, and switching a platform off and on', async 
   await app.set(id, 'instagram', undatedEntry, true);
   ({ sorted } = await app.item('a.jpg'));
   assert.equal(sorted.instagram.date, day);
-  assert.equal(sorted.instagram.caption, 'Hi');
   assert.deepEqual(app.project().removed, {});
+});
+
+test('captions: one for every platform, kept through sorting, renaming and grouping', async (t) => {
+  const app = await startWithMedia(t, ['a.jpg', 'b.jpg', 'c.jpg']);
+  const [a, b, c] = ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => app.ids[n]);
+  assert.equal((await app.item('a.jpg')).caption, '');
+  await app.post('/api/caption', { id: a, caption: '  Written before sorting\n#drove ' });
+  assert.equal((await app.item('a.jpg')).caption, 'Written before sorting\n#drove');
+  await app.set(a, 'instagram', undatedEntry);
+  await app.set(a, 'instagram', null);
+  assert.equal((await app.item('a.jpg')).caption, 'Written before sorting\n#drove');
+
+  await app.post('/api/caption', { id: c, caption: 'Only a caption' });
+  await app.state(); // notes how to recognise the file
+  fs.renameSync(path.join(app.media, 'c.jpg'), path.join(app.media, 'z.jpg'));
+  assert.equal((await app.item('z.jpg')).caption, 'Only a caption');
+  fs.rmSync(path.join(app.media, 'z.jpg'));
+  assert.deepEqual((await app.state()).lost.map((l) => [l.name, l.platforms]), [['z.jpg', []]]);
+  await app.post('/api/forget', { key: (await app.state()).lost[0].key });
+  assert.deepEqual(Object.values(app.project().captions), ['Written before sorting\n#drove']);
+
+  await app.post('/api/groups', { add: [{ id: G, slides: [a, b], caption: 'Set' }] });
+  await app.post('/api/groups', { remove: [G], add: [{ id: G, name: 'Trip' }] });
+  assert.equal((await app.item('Trip')).caption, 'Set', 'renaming leaves it');
+  await app.post('/api/caption', { id: G, caption: '' });
+  assert.equal((await app.item('Trip')).caption, '');
+  await assert.rejects(app.post('/api/caption', { id: 'f'.repeat(16), caption: 'x' }), { status: 404 });
 });
 
 test('sorting: one bad change stops the whole request', async (t) => {
@@ -98,17 +124,20 @@ test('carousels: ungrouping hands the plan to each file, and undo takes it back'
   const [a, b] = [app.ids['a.jpg'], app.ids['b.jpg']];
   const own = new Date().toISOString();
   await app.set(a, 'facebook', { date: dayFromNow(-5), posted: own });
-  const { items: before } = app.project();
-  const sorted = { facebook: { date: dayFromNow(4), posted: null, caption: 'Both' }, tiktok: { date: null, posted: null } };
-  await app.post('/api/groups', { add: [{ id: G, name: 'Set', slides: [a, b], sorted }] });
+  await app.post('/api/caption', { id: b, caption: 'Its own' });
+  const { items: before, captions } = app.project();
+  const sorted = { facebook: { date: dayFromNow(4), posted: null }, tiktok: { date: null, posted: null } };
+  await app.post('/api/groups', { add: [{ id: G, name: 'Set', slides: [a, b], sorted, caption: 'Both' }] });
   const { groups } = app.project();
 
   await app.post('/api/groups', { remove: [G], handDown: true });
   assert.equal((await app.item('a.jpg')).sorted.facebook.posted, own, 'a file’s own posted mark wins');
   assert.deepEqual((await app.item('b.jpg')).sorted, sorted);
+  assert.deepEqual([(await app.item('a.jpg')).caption, (await app.item('b.jpg')).caption], ['Both', 'Both']);
 
-  await app.post('/api/groups', { remove: [], add: [{ id: G, name: 'Set', slides: [a, b], sorted }] });
+  await app.post('/api/groups', { remove: [], add: [{ id: G, name: 'Set', slides: [a, b], sorted, caption: 'Both' }] });
   assert.deepEqual(app.project().items, before);
+  assert.deepEqual(app.project().captions, captions);
   assert.deepEqual(app.project().groups, groups);
 });
 

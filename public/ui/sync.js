@@ -19,7 +19,9 @@ async function request(method, url, body, project) {
   const query = new URLSearchParams({ project, ...(project !== ui.project && { view: ui.project }) });
   let res;
   try {
-    res = await fetch(`${url}?${query}`, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+    const text = body && JSON.stringify(body);
+    // keepalive finishes sending a change when the page is closed right after it. Browsers allow that up to 64 kB.
+    res = await fetch(`${url}?${query}`, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: text, keepalive: method !== 'GET' && (text?.length || 0) < 15000 });
   } catch {
     throw new Error("splitqueue isn't running. Start it again with npm start, and this page will reconnect.");
   }

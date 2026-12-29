@@ -61,10 +61,17 @@ export function postedBox(item, platform, slot) {
   return h('label', { class: 'mark', title: posted ? `Marked posted ${fmtFull(posted)}` : !date ? 'Give it a date first' : null }, box, h('span', {}, 'Posted'));
 }
 
-export function filterBar(label, options, current, onpick) {
+/** A row of filters. options: [key, text, count], isOn(key): whether it's switched on. */
+export function filterBar(label, options, isOn, onpick) {
   return h('div', { class: 'filter', role: 'group', 'aria-label': label }, options.map(([key, text, n]) => h('button', {
-    type: 'button', 'aria-pressed': String(key === current), 'data-key': `filter-${key}`, onclick: () => onpick(key),
-  }, `${text} ${n}`)));
+    type: 'button', 'aria-pressed': String(isOn(key)), 'data-key': `filter-${key}`, onclick: () => onpick(key),
+  }, n == null ? text : `${text} ${n}`)));
+}
+
+/** Several filters of a row can be on together, and then show what fits any of them. 'all' switches them all off. */
+export function toggleFilter(chosen, key) {
+  if (key === 'all') chosen.clear();
+  else if (!chosen.delete(key)) chosen.add(key);
 }
 
 /** Switches how a page shows its items. This browser remembers it. */

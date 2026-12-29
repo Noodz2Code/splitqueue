@@ -13,7 +13,8 @@ async function addFolder(path) {
   const before = new Set(ui.state.media.map((m) => m.id));
   const next = await api('POST', '/api/folders', { path });
   $('folders').close();
-  ui.libraryFilter = 'all';
+  ui.libraryFilter.clear(); // so the new files show
+  ui.typeFilter.library.clear();
   ui.view = 'library';
   apply(next);
   go('library');

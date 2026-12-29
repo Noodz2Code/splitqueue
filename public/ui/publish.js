@@ -1,10 +1,10 @@
 // The dialog that publishes one item.
 import { dayDate } from '../../core/days.js';
-import { KEYS, PLATFORMS } from '../../core/platforms.js';
+import { PLATFORMS } from '../../core/platforms.js';
 import { openAccounts } from './accounts.js';
-import { change } from './actions.js';
+import { captionOf, saveCaptions, typeCaption } from './captions.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
-import { find, inAll, plainId, projectOf, today, ui } from './state.js';
+import { inAll, plainId, projectOf, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
 
 let publishing = null; // { id, platform, ready, max }
@@ -27,8 +27,7 @@ export async function openPublish(item, platform) {
   $('publish-name').textContent = item.name;
   $('publish-to').textContent = 'Checking…';
   $('publish-go').textContent = 'Publish now';
-  // Start from this platform's saved caption, or one already written for another platform.
-  $('caption').value = item.sorted[platform].caption ?? KEYS.map((p) => item.sorted[p]?.caption).find(Boolean) ?? '';
+  $('caption').value = captionOf(item);
   $('publish-notes').replaceChildren();
   publishError('');
   captionCount();
@@ -49,18 +48,9 @@ export async function openPublish(item, platform) {
   } catch (e) { if (publishing === mine) publishError(e.message); }
 }
 
-/** Closing without publishing keeps the caption as a draft. */
-function closePublish() {
-  const { id, platform } = publishing || {};
-  publishing = null;
-  const entry = id && find(id)?.sorted[platform];
-  const caption = $('caption').value.trim();
-  if (entry && caption !== (entry.caption || '')) change([{ id, platform, value: { ...entry, caption } }], 'Caption saved');
-}
-
-$('caption').addEventListener('input', captionCount);
+$('caption').addEventListener('input', () => { typeCaption(publishing.id, $('caption').value); captionCount(); });
 $('publish-cancel').addEventListener('click', () => $('publish').close());
-$('publish').addEventListener('close', closePublish);
+$('publish').addEventListener('close', () => { publishing = null; saveCaptions(); render(); });
 $('publish-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!publishing?.ready) return;
@@ -68,6 +58,7 @@ $('publish-form').addEventListener('submit', async (e) => {
   $('publish-go').disabled = true; // one click, one post
   publishError('');
   try {
+    await saveCaptions();
     const next = await api('POST', '/api/publish', { id: plainId(id), platform, caption: $('caption').value }, projectOf(id));
     publishing = null;
     $('publish').close();

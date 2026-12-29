@@ -9,7 +9,7 @@ import { about, brands, button, filterBar, flag, layoutBar, nameButton, postedBo
 import { cardKey, donePicking, keepPicked, pickAll, pickBar, pickButton, pickCircle, pickedCards } from './picking.js';
 import { openReminder } from './reminder.js';
 import { go, inAll, isOverdue, projectName, projectOf, render, today, ui } from './state.js';
-import { ofType, showAllTypes, typeMenu, typeName } from './types.js';
+import { ofType, showAllTypes, typeBar, typeName } from './types.js';
 
 const DAYS_BEFORE = 14;
 const DAYS_AFTER = 60;
@@ -77,7 +77,7 @@ export function timelinePage() {
       (cells.get(`${p} ${d.key}`) || []).map((m) => card(m, [p], true)))));
   }
 
-  const toLibrary = () => { ui.libraryFilter = 'unsorted'; ui.typeFilter.library = 'all'; ui.justSorted.clear(); go('library'); };
+  const toLibrary = () => { ui.libraryFilter = new Set(['unsorted']); ui.typeFilter.library.clear(); ui.justSorted.clear(); go('library'); };
   const tray = h('section', { class: 'tray', 'aria-label': 'Items without a date' },
     h('div', { class: 'tray-head' }, h('h2', {}, `No date yet (${waiting.length})`), allOf('without a date', waiting.map((m) => cardKey(m))),
       h('p', {}, waiting.length ? 'Drag each one onto a day.' : type && !dated.length ? `No ${type} are sorted yet.` : 'Drag a card back here to clear its date.')),
@@ -93,11 +93,11 @@ export function timelinePage() {
 
   keepPicked([grid, tray, overdue].filter(Boolean).flatMap((part) => [...part.querySelectorAll('[data-pick]')].map((c) => c.dataset.pick)));
   return [
-    h('div', { class: 'toolbar' }, filterBar('Show', [['all', 'All', dated.length], ['todo', 'Not posted', dated.length - done], ['posted', 'Posted', done]],
-      ui.postedFilter, (key) => { ui.postedFilter = key; render(); }), typeMenu('timeline', ui.state.media.filter((m) => platformsOf(m).length)),
-    h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday), pickButton())),
-    h('div', { class: `plan as-${ui.layout.timeline}` }, h('div', { class: 'side' }, overdue, tray), h('div', { class: 'scroll' }, grid)),
     timelineBar(),
+    h('div', { class: 'toolbar' }, pickButton(), filterBar('Show', [['all', 'All', dated.length], ['todo', 'Not posted', dated.length - done], ['posted', 'Posted', done]],
+      (key) => key === ui.postedFilter, (key) => { ui.postedFilter = key; render(); }), typeBar('timeline', ui.state.media.filter((m) => platformsOf(m).length)),
+    h('div', { class: 'end' }, ui.layout.timeline === 'pictures' && sizeSlider('timeline'), layoutBar('timeline'), reminderButton(), button('Today', showToday))),
+    h('div', { class: `plan as-${ui.layout.timeline}` }, h('div', { class: 'side' }, overdue, tray), h('div', { class: 'scroll' }, grid)),
   ];
 }
 
