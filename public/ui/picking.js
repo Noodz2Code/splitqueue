@@ -1,20 +1,19 @@
-// Selecting several items at once, in the Library and in the Timeline. The code calls it picking: select() opens the pop-up.
+// Selecting several items at once, in the Library and in the Calendar. The code calls it picking: select() opens the pop-up.
 // While it's on, a click anywhere on an item picks it, or leaves it out again.
-import { undated } from '../../core/plan.js';
 import { checkIcon, h } from './dom.js';
 import { button } from './parts.js';
 import { find, render, ui } from './state.js';
 
 let anchor = null; // the last one clicked, where a shift-click starts from
 
-/** What stands for one card in the Timeline: an item on one platform, or on all the platforms it has no date for. */
-export const cardKey = (item, platform) => `${item.id} ${platform || 'undated'}`;
+/** What stands for one card in the Calendar: an item, and the platforms that share the card. */
+export const cardKey = (item, platforms) => `${item.id} ${platforms.join('+')}`;
 
 /** The picked cards as [{ item, platforms }]. */
 export const pickedCards = () => [...ui.picked].map((key) => {
-  const [id, platform] = key.split(' ');
+  const [id, platforms] = key.split(' ');
   const item = find(id);
-  return { item, platforms: !item ? [] : platform === 'undated' ? undated(item) : [platform] };
+  return { item, platforms: item ? platforms.split('+').filter((p) => item.sorted[p]) : [] };
 }).filter(({ platforms }) => platforms.length);
 
 export function stopPicking() {

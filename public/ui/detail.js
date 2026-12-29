@@ -7,7 +7,6 @@ import { $, fmtDay, fmtFull, h } from './dom.js';
 import { closedTo, openedFrom, stepped } from './motion.js';
 import { platformRow, sameDay } from './rows.js';
 import { carouselName, slidesPart } from './slides.js';
-import { saveWhen } from './when.js';
 import { find, folderName, inAll, isGroup, projectName, projectOf, ui } from './state.js';
 
 let openedAt = null; // the item the pop-up opened with
@@ -15,7 +14,7 @@ let openedAt = null; // the item the pop-up opened with
 export function select(id) {
   const opening = id && !ui.selected;
   if (opening) ui.queue = [...new Set([...document.querySelectorAll('#main [data-id]')].map((el) => el.dataset.id))];
-  if (id !== ui.selected) { ui.slideIndex = 0; saveWhen(); saveCaptions(); }
+  if (id !== ui.selected) { ui.slideIndex = 0; saveCaptions(); }
   ui.selected = id;
   document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id));
   renderDetail();
@@ -40,7 +39,7 @@ function step(by) {
   if (document.activeElement === document.body || document.activeElement?.disabled) $('detail').querySelector('[data-key=detail-close]').focus();
 }
 
-/** Arrow keys go to the next item, except where they already move something: a text, a date, a time or a video. */
+/** Arrow keys go to the next item, except where they already move something: a text or a video. */
 document.addEventListener('keydown', (e) => {
   const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (!by || !ui.selected || document.querySelector('dialog[open], :popover-open') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.matches('input:not([type=checkbox]), textarea, video')) return;
@@ -89,7 +88,7 @@ function mediaPart(file, src) {
 
 /** Where the file comes from. */
 const fileLine = (item) => h('p', { class: 'file' },
-  inAll() && [h('a', { href: `/?project=${projectOf(item.id)}#timeline` }, projectName(projectOf(item.id))), ' · '],
+  inAll() && [h('a', { href: `/?project=${projectOf(item.id)}#calendar` }, projectName(projectOf(item.id))), ' · '],
   h('span', { title: fmtFull(item.created) }, `Created ${fmtDay(item.created)}`), ' · ',
   h('span', { title: item.folder }, folderName(item.folder)));
 
@@ -121,7 +120,7 @@ export function renderDetail() {
   showPopup(true);
   popup.querySelector('h2').textContent = item.name;
   // Redrawing a field while someone types in it would reset what they've typed. Leaving it redraws instead.
-  if (same && ['date', 'time', 'text', 'textarea'].includes(focused?.type)) return;
+  if (same && ['text', 'textarea'].includes(focused?.type)) return;
   const said = same && $('caption-state')?.textContent;
   popup.querySelector('[data-part=body]').replaceChildren(...body(item));
   $('caption-state').textContent = said || '';

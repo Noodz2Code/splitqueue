@@ -2,10 +2,11 @@
   "name": "splitqueue",
   "version": "1.0.0",
   "private": true,
-  "description": "Local timeline of created videos, by social platform",
+  "description": "Local calendar for your videos and pictures, by social platform",
   "license": "Apache-2.0",
   "scripts": {
     "start": "node server.js",
+    "css": "tools/tailwindcss -i styles/app.css -o public/style.css --minify",
     "test": "node --test test/*.test.js"
   },
   "engines": {

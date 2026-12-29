@@ -22,6 +22,16 @@ function icon(d, box) {
   svg.append(p);
   return svg;
 }
+/** The ones drawn with a line instead of filled. */
+function lineIcon(d) {
+  const svg = icon(d, '0 0 16 16');
+  svg.classList.add('line-icon');
+  return svg;
+}
+const CHEVRONS = { left: 'M10 3.5 5.5 8l4.5 4.5', right: 'M6 3.5 10.5 8 6 12.5', down: 'M3.5 6 8 10.5 12.5 6' };
+export const chevron = (to) => lineIcon(CHEVRONS[to]);
+export const sunIcon = () => lineIcon('M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM8 1.4v1.2M8 13.4v1.2M1.4 8h1.2M13.4 8h1.2M3.3 3.3l.9.9M11.8 11.8l.9.9M3.3 12.7l.9-.9M11.8 4.2l.9-.9');
+export const moonIcon = () => lineIcon('M13.6 9.6A6 6 0 0 1 6.4 2.4a6 6 0 1 0 7.2 7.2z');
 export const checkIcon = () => icon('M2 6.5 4.8 9.3 10 3.2', '0 0 12 12');
 export const plusIcon = () => icon('M6 2v8M2 6h8', '0 0 12 12');
 export const minusIcon = () => icon('M2 6h8', '0 0 12 12');
@@ -47,10 +57,17 @@ export function brandIcon(platform) {
 const fmt = (opts) => { const f = new Intl.DateTimeFormat(undefined, opts); return (t) => f.format(t instanceof Date ? t : new Date(t)); };
 export const fmtDay = fmt({ day: 'numeric', month: 'short' });
 export const fmtWeekday = fmt({ weekday: 'short' });
+export const fmtYear = fmt({ year: 'numeric' });
+export const fmtMonth = fmt({ month: 'long', year: 'numeric' });
+export const fmtFullDay = fmt({ dateStyle: 'full' });
 export const fmtTime = fmt({ timeStyle: 'short' });
 /** A time of day such as '18:00', the way this computer writes it. */
 export const fmtClock = (time) => fmtTime(new Date(`2000-01-01T${time}`));
 export const fmtFull = fmt({ dateStyle: 'full', timeStyle: 'short' });
+
+const range = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+/** "28 Dec 2026 – 3 Jan 2027" */
+export const fmtRange = (from, to) => range.formatRange(from, to);
 
 /** Copies text and says so on the button. Resolves to false if the browser refuses. */
 export async function copy(text, button) {

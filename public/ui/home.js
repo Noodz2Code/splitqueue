@@ -24,12 +24,12 @@ const workspace = (p) => h('div', { class: 'workspace' }, h('a', { href: `/?proj
 
 const NEXT_UP = 6;
 
-/** What's overdue and what's coming, from every workspace. Each one opens in its own Timeline. */
+/** What's overdue and what's coming, from every workspace. Each one opens in its own Calendar. */
 function nextUp(projects) {
   const posts = projects.flatMap((p) => p.upcoming.map((post) => ({ ...post, project: p }))).sort(byTime).slice(0, NEXT_UP);
   if (!posts.length) return null;
   return h('section', { class: 'next-up', 'aria-labelledby': 'next-up' }, h('h3', { id: 'next-up' }, 'Next up'),
-    h('ol', {}, posts.map((post) => h('li', {}, h('a', { href: `/?project=${post.project.id}&open=${post.id}#timeline`, class: isOverdue(post) ? 'overdue' : null, 'data-key': `next-${post.project.id}-${post.id}-${post.date}-${post.time}-${post.failed}` },
+    h('ol', {}, posts.map((post) => h('li', {}, h('a', { href: `/?project=${post.project.id}&open=${post.id}#calendar`, class: isOverdue(post) ? 'overdue' : null, 'data-key': `next-${post.project.id}-${post.id}-${post.date}-${post.time}-${post.failed}` },
       cover(post.cover, `next-${post.project.id}`),
       h('strong', { class: 'next-day' }, dayName(post.date), h('span', {}, `${fmtClock(post.time)}${post.failed ? ', failed' : isOverdue(post) ? ', overdue' : ''}`)),
       h('span', { class: 'next-name', dir: 'auto' }, post.name, projects.length > 1 && h('span', {}, post.project.name)), brands(post.platforms))))));
@@ -41,7 +41,7 @@ export function homePage() {
   return h('div', { class: 'scroll' }, h('div', { class: 'home' },
     h('div', { class: 'home-head' }, h('h2', {}, 'Select workspace'), button('New workspace', newProject)),
     isNew() && h('p', { class: 'home-intro' }, 'Plan videos and pictures for Instagram, TikTok and Facebook, straight from the folders on this computer. Open a workspace to start.'),
-    projects.length > 1 && h('a', { class: 'workspace-all', href: `/?project=${ALL}#timeline`, 'data-key': 'home-all' },
-      h('strong', {}, 'All workspaces'), h('span', { class: 'workspace-about' }, 'One timeline of everything'), h('span', { class: 'workspace-about end' }, status(all))),
+    projects.length > 1 && h('a', { class: 'workspace-all', href: `/?project=${ALL}#calendar`, 'data-key': 'home-all' },
+      h('strong', {}, 'All workspaces'), h('span', { class: 'workspace-about' }, 'One calendar of everything'), h('span', { class: 'workspace-about end' }, status(all))),
     h('div', { class: 'workspaces' }, projects.map(workspace)), nextUp(projects)));
 }

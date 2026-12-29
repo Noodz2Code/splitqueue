@@ -8,11 +8,11 @@ import { api, apply, refresh } from './sync.js';
 
 const address = (id, view) => `/?project=${id}#${view}`;
 
-/** One line of the menu. ALL goes to the timeline, the only page it has. */
+/** One line of the menu. ALL goes to the calendar, the only page it has. */
 function line(id, about, late) {
   const open = id === ui.project;
   return h('a', {
-    href: address(id, id === ALL ? 'timeline' : ui.view), 'aria-current': open ? 'page' : null, 'data-key': `project-${id}`,
+    href: address(id, id === ALL ? 'calendar' : ui.view), 'aria-current': open ? 'page' : null, 'data-key': `project-${id}`,
     onclick: (e) => { if (open && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('projects').hidePopover(); } },
   }, h('span', { class: 'project-tick' }, open && checkIcon()), h('span', { class: 'project-label' }, projectName(id)),
   h('span', { class: `project-about${late ? ' warn' : ''}` }, late ? `${late} overdue` : about));
@@ -22,7 +22,7 @@ export function renderProjects() {
   const { projects } = ui.state;
   const name = projectName();
   document.title = name ? `${name} – splitqueue` : 'splitqueue';
-  // The start page has nothing to switch, and all workspaces together only have the timeline.
+  // The start page has nothing to switch, and all workspaces together only have the calendar.
   $('project-button').hidden = atHome();
   $('project-edit').hidden = $('project-remove').hidden = inAll();
   for (const id of ['tabs', 'login-facebook', 'login-instagram', 'login-tiktok', 'manage', 'add']) $(id).hidden = atHome() || inAll();

@@ -87,7 +87,7 @@ test('the page loads, and other websites are kept out', async (t) => {
   const res = await app.fetch('/');
   assert.equal(res.headers.get('content-security-policy'), "frame-ancestors 'none'");
   assert.match(await res.text(), /<title>splitqueue/);
-  for (const url of ['/app.js', '/style.css']) assert.equal((await app.fetch(url)).status, 200);
+  for (const url of ['/app.js', '/style.css', '/archivo-latin.woff2', '/core/calendar.js', '/ui/calendar.js']) assert.equal((await app.fetch(url)).status, 200);
   for (const url of ['/server.js', '/data/accounts.json', '/%2e%2e/package.json', '/nothing']) assert.equal((await app.fetch(url)).status, 404, url);
   await assert.rejects(app.fetch('/api/items', { method: 'POST', body: '{}' }).then(async (r) => { throw new Error(`${r.status}`); }), /415/);
   const forbidden = await new Promise((resolve) => { http.get({ port: app.port, host: '127.0.0.1', path: '/api/state', headers: { Host: 'evil.test' } }, (r) => { r.resume(); resolve(r.statusCode); }); });

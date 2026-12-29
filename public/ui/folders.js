@@ -44,7 +44,7 @@ export function renderFolders() {
     h('button', { type: 'button', class: 'btn', 'aria-label': `Remove ${f.path} from splitqueue`, onclick: () => removeFolder(f) }, 'Remove'))));
 }
 
-/** Planned items whose files disappeared. Without this they'd silently drop out of the timeline. */
+/** Planned items whose files disappeared. Without this they'd silently drop out of the calendar. */
 function lostList(lost) {
   if (!lost.length) return [];
   return [h('div', { class: 'folder' }, h('h3', {}, 'Planned files that can’t be found'),

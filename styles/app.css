@@ -1,0 +1,514 @@
+/* The look of splitqueue, written with Tailwind. After a change, run `npm run css`: it makes public/style.css, the file
+   the page loads. See "Change the look" in README.md. */
+@import "tailwindcss" source("../public");
+
+@font-face { font-family: Archivo; font-weight: 100 900; font-display: swap; src: url("/archivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Archivo; font-weight: 100 900; font-display: swap; src: url("/archivo-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Dark is the usual one. The greys are neutral, like in a video editor, so they don't tint the pictures. */
+:root {
+  color-scheme: dark;
+  --well: oklch(0.165 0.002 265);
+  --ground: oklch(0.205 0.003 265);
+  --surface: oklch(0.25 0.004 265);
+  --raised: oklch(0.31 0.005 265);
+  --line: oklch(0.3 0.004 265);
+  --edge: oklch(0.42 0.006 265);
+  --ink: oklch(0.95 0.002 265);
+  --ink-2: oklch(0.74 0.005 265);
+  --accent: oklch(0.86 0.165 92);
+  --accent-hover: oklch(0.91 0.15 94);
+  --accent-ink: oklch(0.86 0.165 92);
+  --accent-soft: oklch(0.32 0.045 92);
+  --late: oklch(0.77 0.145 45);
+  --late-soft: oklch(0.31 0.05 42);
+  --error: oklch(0.76 0.145 22);
+  --error-soft: oklch(0.31 0.065 22);
+  --shade: 0 12px 40px rgb(0 0 0 / 0.55);
+  --veil: rgb(0 0 0 / 0.65);
+  --tiktok: oklch(0.95 0 0);
+  --on-tiktok: oklch(0.2 0 0);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --well: oklch(0.915 0.002 265);
+  --ground: oklch(0.965 0.002 265);
+  --surface: oklch(0.995 0 0);
+  --raised: oklch(0.905 0.003 265);
+  --line: oklch(0.865 0.003 265);
+  --edge: oklch(0.72 0.005 265);
+  --ink: oklch(0.23 0.005 265);
+  --ink-2: oklch(0.46 0.008 265);
+  --accent-hover: oklch(0.81 0.165 90);
+  --accent-ink: oklch(0.52 0.115 82);
+  --accent-soft: oklch(0.93 0.07 95);
+  --late: oklch(0.53 0.165 38);
+  --late-soft: oklch(0.935 0.04 50);
+  --error: oklch(0.52 0.19 25);
+  --error-soft: oklch(0.94 0.03 22);
+  --shade: 0 12px 36px rgb(20 20 30 / 0.2);
+  --veil: rgb(30 30 36 / 0.5);
+  --tiktok: oklch(0.2 0 0);
+  --on-tiktok: white;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-well: var(--well);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: oklch(0.2 0.03 90);
+  --color-late: var(--late);
+  --color-late-soft: var(--late-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-over: rgb(12 12 14 / 0.78);
+  --color-white: #fff;
+  --color-instagram: #c13584;
+  --color-facebook: #0866ff;
+  --color-tiktok: var(--tiktok);
+  --color-on-tiktok: var(--on-tiktok);
+  --font-sans: Archivo, system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-2xl: 1.625rem;
+  --shadow-pop: var(--shade);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  [hidden] { display: none !important; }
+  html, body { @apply h-full; }
+  body { @apply flex flex-col bg-ground font-sans text-base leading-normal text-ink tabular-nums; word-spacing: 0.1em; scrollbar-color: var(--edge) transparent; accent-color: var(--accent); }
+  ::selection { background: var(--accent); color: oklch(0.2 0.03 90); }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  h1, h2, h3 { @apply font-semibold text-balance wrap-anywhere; }
+  h2 { @apply text-lg tracking-tight; }
+  p { @apply text-pretty; }
+  button, summary, label:has(input) { @apply cursor-pointer; }
+  button:disabled { @apply cursor-default; }
+  a { @apply text-accent-ink underline underline-offset-2; }
+  code { @apply text-sm; }
+  ::placeholder { color: var(--ink-2) !important; opacity: 1; }
+}
+
+@layer components {
+  /* ---------- controls */
+  .btn {
+    @apply inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md bg-raised px-3 py-1 font-medium whitespace-nowrap text-ink no-underline transition-colors duration-150;
+    &:hover { background: color-mix(in oklch, var(--raised) 85%, var(--ink)); }
+    &:active { background: color-mix(in oklch, var(--raised) 75%, var(--ink)); }
+    &[aria-pressed="true"] { @apply bg-accent text-on-accent; }
+    &:disabled { @apply bg-raised opacity-45; }
+  }
+  .btn.quiet { @apply bg-transparent text-ink-2; &:hover { @apply bg-raised text-ink; } }
+  .btn.primary { @apply bg-accent font-semibold text-on-accent; &:hover { @apply bg-accent-hover; } &:disabled { @apply bg-raised text-ink; } }
+  .btn.danger { @apply bg-transparent text-error; &:hover { @apply bg-error-soft; } }
+  .btn.icon-only { @apply w-8 px-0; }
+  .link { @apply text-accent-ink underline underline-offset-2; &:hover { @apply text-ink; } }
+  .line-icon { @apply size-4 flex-none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Every field to type in or pick from looks the same. */
+  .field, dialog textarea, dialog select, .caption textarea, form.keys input:not([type=checkbox]), .path-row input, .group-name input, .when-button {
+    @apply w-full rounded-md border border-edge bg-ground px-2.5 py-1 font-normal text-ink;
+    min-height: 2.125rem;
+    &:hover { border-color: var(--ink-2); }
+    &:focus { @apply border-accent-ink; outline: 1px solid var(--accent-ink); outline-offset: 0; }
+    &[aria-invalid] { @apply border-error; }
+    &:disabled { @apply opacity-50; }
+  }
+  .when-button { @apply flex items-center justify-between gap-2 text-left font-medium; &.unset { @apply text-ink-2; } }
+
+  /* A row of filters. What's on is lifted out of the row, so a page full of them stays calm. */
+  .segs {
+    @apply flex min-w-0 gap-0.5 overflow-x-auto rounded-md bg-surface p-0.5; scrollbar-width: none;
+    button { @apply inline-flex min-h-7 flex-none items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-150; }
+    button:hover { @apply text-ink; }
+    button[aria-pressed="true"] { @apply bg-raised text-ink; }
+    button:focus-visible { outline-offset: -2px; }
+    .brand { @apply size-4; }
+    button:has(.brand)[aria-pressed="true"] { @apply bg-ink text-surface; }
+  }
+  .count-of { @apply text-xs font-normal text-ink-2; }
+
+  /* ---------- header */
+  .bar { @apply flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ground px-4 py-2; }
+  .bar-end { @apply ml-auto flex flex-wrap items-center gap-1.5; }
+  h1 { @apply text-base; a { @apply flex items-center gap-2 text-ink no-underline; } svg { @apply w-5 flex-none; fill: var(--accent-ink); } }
+  #project-button { @apply max-w-64; svg { @apply w-3 flex-none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } }
+  #project-name { @apply truncate; }
+  .tabs {
+    @apply flex self-stretch;
+    a { @apply relative flex items-center px-3 font-medium text-ink-2 no-underline transition-colors duration-150; }
+    a:hover { @apply text-ink; }
+    a[aria-current] { @apply font-semibold text-ink; }
+    a[aria-current]::after { @apply absolute inset-x-3 -bottom-2 h-0.5 bg-accent content-['']; }
+  }
+  .pill { @apply ml-2 rounded-full bg-late px-2 text-xs/5 font-semibold whitespace-nowrap text-ground; }
+
+  #projects, #workspace-menu, #picker { @apply fixed inset-auto m-0 rounded-lg border border-line bg-surface text-ink shadow-pop; }
+  #projects { @apply max-h-[70vh] w-[min(21rem,calc(100vw-2rem))] overflow-auto p-1.5; }
+  #project-list a {
+    @apply flex min-h-9 items-center gap-2 rounded-md py-1.5 pr-2.5 pl-1.5 font-medium text-ink no-underline;
+    &:hover { @apply bg-raised; }
+    &:focus-visible { outline-offset: -2px; }
+  }
+  .project-tick { @apply grid w-4 flex-none place-items-center text-accent-ink; }
+  .project-tick svg, .step svg, .pick-mark svg, .chip svg:not(.brand) { @apply w-3; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .project-label { @apply min-w-0 flex-1 wrap-anywhere; }
+  .project-about { @apply flex-none text-sm font-normal text-ink-2; &.warn { @apply font-semibold text-late; } }
+  .project-tools { @apply mt-1.5 flex gap-1.5 border-t border-line pt-2; .danger { @apply ml-auto; } }
+  #workspace-menu { @apply w-40 p-1; }
+  #workspace-menu button { @apply block min-h-9 w-full rounded-md px-3 text-left font-medium; &:hover { @apply bg-raised; } &:focus-visible { outline-offset: -2px; } &.danger { @apply text-error; } &.danger:hover { @apply bg-error-soft; } }
+
+  .login svg { @apply size-4 flex-none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .login:is(.facebook, .tiktok) svg { fill: currentColor; stroke: none; }
+  .login span { @apply max-w-44 truncate; }
+  .bar .login { @apply relative bg-transparent text-ink-2; &:hover { @apply bg-raised text-ink; } &.on { @apply text-ink; } }
+  /* A dot says that an account is connected. */
+  .bar .login.on::after { @apply absolute right-1 bottom-1 size-2 rounded-full bg-accent content-['']; box-shadow: 0 0 0 2px var(--ground); }
+  dialog .login { @apply text-white; &.facebook { @apply bg-facebook; } &.instagram { @apply bg-instagram; } &.tiktok { @apply bg-tiktok text-on-tiktok; } &:hover { filter: brightness(0.88); } }
+
+  .notice { @apply relative z-10 flex items-center gap-4 bg-error-soft px-4 py-2.5 font-medium text-error; &.info { @apply bg-accent-soft text-ink; } }
+  body:has(#detail:not([hidden])) .notice { @apply fixed inset-x-0 top-0; } /* above the pop-up, so it doesn't cover the buttons there */
+  .toast { @apply fixed bottom-5 left-1/2 z-10 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-lg bg-ink py-2.5 pr-3 pl-4 font-medium text-ground shadow-pop; }
+  .toast button, .notice button { @apply rounded-sm px-1.5 font-semibold underline underline-offset-2; }
+  .toast button:focus-visible { outline-color: currentColor; }
+
+  /* ---------- page */
+  .work { @apply flex min-h-0 flex-1; }
+  main { @apply flex min-w-0 flex-1 flex-col outline-none; }
+  .scroll { @apply min-h-0 flex-1 overflow-auto bg-well; }
+  .toolbar { @apply flex min-h-13 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2; }
+  .toolbar .end { @apply ml-auto flex flex-wrap items-center gap-3; }
+  .size { @apply flex items-center gap-2 text-sm text-ink-2; input { @apply w-24; } }
+  .loading { @apply px-4 py-8 text-ink-2; }
+  .skeleton { @apply flex gap-3 px-4; animation: arrive 300ms 400ms backwards; i { @apply h-[52vh] flex-1 rounded-lg bg-surface; animation: wait 1.4s ease-in-out infinite alternate; } }
+  .empty { @apply mx-auto mt-[14vh] max-w-lg p-4; h2 { @apply mb-1.5 text-2xl; } p { @apply mb-5 text-ink-2; } }
+
+  /* Selecting several: a bar that takes the place of the header, and is just as high, and a circle on each item. */
+  .pick-bar { @apply flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent bg-accent-soft px-4 py-2; strong { @apply min-w-22; } .end { @apply ml-auto flex flex-wrap gap-2; } .chip { @apply min-h-8 px-3; } .hint { @apply text-sm text-ink-2; } }
+  body:has(.pick-bar) .bar { @apply hidden; }
+  .pick { @apply grid size-10 place-items-center; > * { grid-area: 1 / 1; } }
+  .pick input { @apply m-0 size-6 cursor-pointer appearance-none rounded-full border-2 border-white; background: rgb(0 0 0 / 0.4); box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); &:checked { @apply border-accent bg-accent; } }
+  .pick-mark { @apply pointer-events-none text-sm leading-none font-bold text-on-accent; }
+  /* The circle shows when you point at an item, reach it with the keyboard, or are selecting already. */
+  :is(.tiles, .card) .pick { @apply absolute top-0 left-0 opacity-0 transition-opacity duration-150; }
+  :is(.tile, .card):hover .pick, .pick:has(:checked, :focus-visible), .picking .pick { @apply opacity-100; }
+  .picking :is(.tile, .card), .picking :is(.tile, .card) * { @apply cursor-pointer select-none; }
+  .picking .card.picked, .picking .card.picked * { @apply cursor-grab; }
+
+  /* The first steps, for someone who hasn't planned a post yet. */
+  .guide { @apply flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-4 py-2.5; ol { @apply flex flex-wrap gap-x-5 gap-y-1.5; } li { @apply flex items-center gap-2 text-ink-2; } li[aria-current] { @apply font-semibold text-ink; } }
+  .guide-text { @apply flex-[1_1_18rem] text-ink-2; }
+  .step { @apply grid size-6 flex-none place-items-center rounded-full border border-edge text-sm leading-none font-semibold; }
+  .guide .done .step { @apply border-transparent bg-raised text-ink; }
+  .guide [aria-current] .step { @apply border-accent bg-accent text-on-accent; }
+  .guide-list { @apply mt-5 mb-6 grid gap-4; li { @apply grid grid-cols-[auto_1fr] gap-3; } p { @apply m-0; } }
+
+  /* ---------- pictures, wherever they are */
+  .frame { @apply relative grid min-h-0; }
+  .thumb { @apply relative grid min-h-0 place-items-center overflow-clip bg-raised; img { @apply block size-full min-h-0 object-cover; object-position: 50% 10%; } &:focus-visible { outline-offset: -2px; } }
+  .play { @apply absolute bottom-1.5 left-1.5 grid rounded-sm bg-over p-1; svg { @apply size-3; fill: #fff; } &.count { @apply flex items-center gap-1 text-xs leading-none font-semibold text-white; } }
+  .name { @apply block max-w-full truncate text-left text-sm font-medium; &:hover { @apply underline underline-offset-2; } &:focus-visible { outline-offset: -2px; } wbr { @apply hidden; } }
+  .brand { @apply size-3.5 flex-none; fill: currentColor; &.instagram { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } }
+  .brands { @apply inline-flex gap-1.5 text-ink-2; }
+  .order { @apply grid h-5.5 min-w-5.5 place-items-center rounded-sm bg-over px-1 text-xs font-semibold text-white; }
+  .flag { @apply absolute top-1.5 right-1.5 grid rounded-sm bg-late p-1 text-ground; }
+  .warning { @apply mt-1.5 flex w-fit gap-1.5 rounded-md bg-late-soft px-2 py-1.5 text-sm leading-snug font-medium text-late; span span { @apply block; } }
+  .warning svg, .flag svg { @apply size-3.5 flex-none; fill: currentColor; fill-rule: evenodd; }
+  .warning svg { @apply mt-0.5; }
+
+  /* On is filled with the platform's own colour. Off is only an icon, so what's on stands out. */
+  .chip {
+    @apply inline-flex min-h-7 items-center justify-center gap-1.5 rounded-md border border-edge px-2 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-150;
+    &:hover { @apply border-ink-2 text-ink; }
+    &.instagram { --brand: var(--color-instagram); --on-brand: white; }
+    &.facebook { --brand: var(--color-facebook); --on-brand: white; }
+    &.tiktok { --brand: var(--tiktok); --on-brand: var(--on-tiktok); }
+    &[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+    &[aria-pressed="true"]:hover { background: color-mix(in oklch, var(--brand) 82%, var(--ink)); }
+    &[aria-pressed="mixed"] { @apply border-ink text-ink; }
+    &.icon { @apply px-0; }
+  }
+  .chips { @apply flex gap-1.5; }
+  .chip-when { @apply text-xs font-semibold; }
+
+  /* ---------- Library: .tile is one item in any layout */
+  .tiles { @apply grid gap-3; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(17rem * var(--size, 1))), 1fr)); }
+  .tiles .tile {
+    @apply relative flex min-w-0 flex-col overflow-clip rounded-lg bg-surface;
+    &.selected { box-shadow: 0 0 0 2px var(--accent-ink); }
+    &.picked { @apply bg-accent-soft; box-shadow: 0 0 0 3px var(--accent); }
+  }
+  .tiles .thumb { @apply aspect-3/4 w-full; }
+  /* Rows of pictures in their own shape, see fillRows() in library.js. */
+  .shaped { @apply flex flex-col p-4; }
+  .shaped .thumb { aspect-ratio: var(--ratio); }
+  .row { @apply flex gap-3; .tile { flex: var(--ratio) 1 0; } &.loose .tile { flex: 0 1 calc(var(--ratio) * var(--row)); } }
+  /* What it's called, over the picture when you point at it or reach it with the keyboard. */
+  .about { @apply absolute inset-x-0 bottom-0 flex cursor-pointer flex-col items-start bg-over px-2.5 py-2 text-white opacity-0 transition-opacity duration-150; .meta { @apply max-w-full truncate text-xs; color: #d4d4d8; } .name { @apply font-semibold; } }
+  .frame:hover .about, .about:has(:focus-visible) { @apply opacity-100; }
+  .frame:hover:has(.about) .play { @apply opacity-0; }
+  .tiles .chips { @apply gap-1 p-1.5; container-type: inline-size; }
+  .tiles .chip { @apply min-w-6 flex-1; max-width: 7.5rem; &[aria-pressed="false"]:not(:hover, :focus-visible) { @apply border-transparent; } }
+  @container (max-width: 15.5rem) { .chip-when { display: none; } }
+  @container (max-width: 8.5rem) { .chip.icon svg:not(.brand) { display: none; } }
+  .in-folder { @apply p-4; + .in-folder { @apply pt-2; } h2 { @apply mb-2.5 text-base; } h2 span { @apply font-normal text-ink-2; } }
+
+  .list { @apply w-full border-collapse; }
+  .list th { @apply sticky top-0 z-1 bg-ground px-2.5 py-2 text-left text-sm font-medium text-ink-2; box-shadow: inset 0 -1px var(--line); }
+  .list td { @apply border-b border-line px-2.5 py-1.5; }
+  .list .tile { &:hover { @apply bg-surface; } &:is(.selected, .picked) { @apply bg-accent-soft; } }
+  .list .pick-cell { @apply w-px pl-4; }
+  .list .pick input:not(:checked) { @apply border-edge bg-surface shadow-none; }
+  .list .thumb-cell { @apply w-px; }
+  .list .thumb { @apply rounded-md; width: calc(3.75rem * var(--size, 1)); height: calc(5rem * var(--size, 1)); }
+  .list .name-cell { @apply min-w-48 max-w-0; .name { @apply overflow-visible text-base wrap-anywhere whitespace-normal; } wbr { @apply inline; } }
+  .list .meta { @apply text-sm whitespace-nowrap text-ink-2; }
+  .list .chip-cell { @apply w-26 text-center; &:last-child { @apply pr-4; } }
+  .list .chip.icon { @apply w-21; }
+
+  /* ---------- Calendar: what's waiting on the left, the week on the right */
+  .plan { @apply flex min-h-0 flex-1; }
+  .side { @apply flex w-80 flex-none flex-col border-r border-line bg-ground; }
+  .tray { @apply flex min-h-36 flex-1 flex-col transition-colors duration-150; }
+  .late { @apply flex max-h-[45%] flex-col border-b border-line; h2, h2 span { @apply text-late; } }
+  .tray-head { @apply flex flex-wrap items-baseline justify-between gap-x-2 px-4 pt-3.5 pb-1; h2 { @apply text-base; } h2 span { @apply ml-2 font-normal text-ink-2; } p { @apply basis-full text-sm text-ink-2; } .link { @apply text-sm; } }
+  .tray-list, .late-list { @apply flex min-h-0 flex-col gap-2 overflow-auto px-4 pt-2 pb-4; > .btn { @apply self-start; } }
+  .tray-list { @apply flex-1; }
+  .as-pictures :is(.tray-list, .late-list) { @apply grid grid-cols-2 content-start gap-3; > .btn { @apply col-span-full justify-self-start; } }
+  .side .card { @apply flex-none; }
+  .tray.drop { @apply bg-accent-soft; }
+
+  .week-nav { @apply flex items-center gap-1; .btn:not(.icon-only) { @apply ml-1; } }
+  .week-name { @apply flex min-h-8 items-center gap-1.5 rounded-md px-2 whitespace-nowrap; &:hover { @apply bg-raised; } .line-icon { @apply size-3 text-ink-2; } }
+  .week-nav .drop { @apply bg-accent text-on-accent; }
+
+  .week { @apply relative grid min-h-full; grid-template-columns: repeat(7, minmax(calc(8.5rem * var(--size, 1)), 1fr)); }
+  .day { @apply relative flex min-w-0 flex-col border-line not-last:border-r; }
+  .day.weekend { background: color-mix(in oklch, var(--ground) 45%, var(--well)); }
+  .day-head { @apply sticky top-0 z-2 flex items-center gap-2 border-b border-line bg-ground px-3 py-2; span { @apply text-sm text-ink-2; } strong { @apply grid h-7 min-w-7 place-items-center text-lg leading-none font-semibold; } small { @apply ml-auto text-xs text-ink-2; } }
+  .day.past .day-head strong { @apply font-normal text-ink-2; }
+  .day.today .day-head { span { @apply font-semibold text-ink; } strong { @apply rounded-md bg-accent px-1.5 text-on-accent; } }
+  .day-list { @apply flex flex-1 flex-col gap-2.5 p-2; }
+  /* Where a card lands, and at what time. */
+  .day.drop { @apply bg-accent-soft; box-shadow: inset 0 0 0 2px var(--accent); }
+  .day.drop::after { @apply sticky bottom-3 z-3 m-2 self-center rounded-md bg-accent px-3 py-1 font-semibold text-on-accent; content: attr(data-lands); }
+  /* The playhead: what's above it has had its time, what's below is still to come. */
+  .now { @apply relative -mx-2 my-1 flex h-0 items-center; &::before { @apply h-0.5 flex-1 bg-accent content-['']; } span { @apply rounded-l-sm bg-accent px-1.5 text-xs/4.5 font-semibold text-on-accent; } }
+  .week-empty { @apply pointer-events-none absolute inset-x-0 top-40 mx-auto w-fit rounded-md bg-ground px-4 py-2 text-center text-ink-2; }
+
+  .card { @apply relative cursor-grab overflow-clip rounded-lg bg-surface select-none; transition: box-shadow 150ms; }
+  .card.picture .thumb { @apply w-full; height: calc(15rem * var(--size, 1)); }
+  .side .card.picture .thumb { @apply aspect-3/4 h-auto; }
+  .card .info { @apply min-w-0 px-2.5 pt-1.5 pb-2; }
+  .info-top { @apply flex min-h-6 flex-wrap items-center justify-between gap-x-2; }
+  .card-time { @apply -ml-1.5 inline-flex flex-none items-center gap-1 rounded-sm px-1.5 font-semibold whitespace-nowrap; &:not(:disabled):hover { @apply bg-raised; } svg { @apply size-3.5 flex-none text-accent-ink; fill: currentColor; } }
+  .card .name { @apply w-full text-ink-2; }
+  .state { @apply mt-1 flex flex-wrap items-center justify-between gap-x-2; &:not(:has(.when)) { @apply justify-end; } }
+  .when { @apply text-sm font-semibold whitespace-nowrap text-late; }
+  .card.line { @apply grid grid-cols-[2.75rem_minmax(0,1fr)]; .frame { @apply self-stretch; } .thumb { @apply absolute inset-0; } .play { @apply bottom-1 left-1 p-0.5; } .count { @apply hidden; } .flag { @apply top-1 right-1 p-0.5; } .pick { @apply size-12; } .info { @apply px-2 py-1; } }
+  .card.overdue { outline: 1px solid var(--late); outline-offset: -1px; .card-time { @apply text-late; } }
+  .card.posted { .thumb img { @apply opacity-45 saturate-50; } .card-time { @apply font-medium text-ink-2; } }
+  .card.linked { box-shadow: 0 0 0 1px var(--ink-2); }
+  .card.selected { box-shadow: 0 0 0 2px var(--accent-ink); }
+  .card.picked { @apply bg-accent-soft; box-shadow: 0 0 0 2px var(--accent); }
+  .card.dragging, .slide.dragging { @apply opacity-35; }
+  .ghost { @apply pointer-events-none fixed top-0 left-0 z-20 shadow-pop; }
+  body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; }
+  .drag-count { @apply absolute top-1.5 right-1.5 grid h-7 min-w-7 place-items-center rounded-full bg-accent px-1.5 font-semibold text-on-accent; }
+  .from { @apply block truncate text-xs text-ink-2; }
+  .mark { @apply inline-flex min-h-6 items-center gap-1.5 text-sm whitespace-nowrap; input { @apply m-0 size-4 cursor-pointer; } &:has(:checked) { @apply font-medium; } &:has(:disabled) { @apply cursor-default text-ink-2; } }
+
+  /* ---------- picking a date and time */
+  #picker { @apply w-76 p-3; }
+  .picker-head { @apply mb-1.5 flex items-center justify-between; }
+  .picker-days { @apply grid grid-cols-7 gap-0.5 text-center; > span { @apply py-1 text-xs text-ink-2; } }
+  .pick-day {
+    @apply relative grid h-9 place-items-center rounded-md font-medium;
+    &:hover { @apply bg-raised; }
+    &.other, &.past { @apply font-normal text-ink-2; }
+    &.other { @apply opacity-60; }
+    &[aria-current] { box-shadow: inset 0 0 0 1px var(--accent-ink); }
+    &[aria-pressed="true"] { @apply bg-accent font-semibold text-on-accent opacity-100; }
+    &:disabled { @apply bg-transparent opacity-30; }
+    &:focus-visible { outline-offset: -2px; }
+    i { @apply absolute bottom-1 size-1 rounded-full bg-current; } /* it already has posts */
+  }
+  .picker-time { @apply mt-3 border-t border-line pt-3; label { @apply flex items-center gap-3 font-medium; } .field { @apply w-28; } }
+  .time-chips { @apply mt-2 flex flex-wrap gap-1; }
+  .time-chip { @apply min-h-7 flex-1 rounded-md bg-raised px-1.5 text-sm whitespace-nowrap text-ink-2; &:hover { @apply text-ink; } &[aria-pressed="true"] { @apply bg-ink font-medium text-surface; } }
+  .picker-foot { @apply mt-3 flex gap-1.5; .primary { @apply flex-1; } }
+
+  /* ---------- start page */
+  main[data-page="home"] .scroll, .scroll:has(> :is(.empty, .list)) { @apply bg-ground; }
+  .home { @apply mx-auto max-w-304 px-5 pt-9 pb-12; }
+  .home-head { @apply mb-5 flex flex-wrap items-center justify-between gap-3; h2 { @apply text-2xl; } }
+  .home-intro { @apply -mt-2 mb-6 max-w-[60ch] text-ink-2; }
+  .workspaces { @apply grid gap-4; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+  .workspace, .workspace-all { @apply rounded-lg bg-surface text-ink no-underline transition-colors duration-150; &:hover { @apply bg-raised; } }
+  .workspace { @apply relative min-w-0 overflow-clip; > a { @apply block h-full pb-3.5 text-ink no-underline; } > a:focus-visible { outline-offset: -2px; } strong { @apply mt-3 mb-0.5 block pr-12 pl-3.5 text-lg font-semibold wrap-anywhere; } }
+  .workspace-about { @apply block px-3.5 text-sm text-ink-2; .when { @apply mr-2.5; } }
+  .workspace-all { @apply mb-4 flex flex-wrap items-baseline py-3.5; strong { @apply pl-3.5 text-lg font-semibold; } .end { @apply ml-auto; } }
+  .more { @apply absolute top-34 right-2 grid size-9 place-items-center rounded-md text-ink-2; &:hover { @apply bg-ground text-ink; } svg { @apply w-4.5; fill: currentColor; } }
+  .covers { @apply grid h-32 grid-cols-4 gap-px bg-surface; span { @apply overflow-hidden bg-raised; } img { @apply block size-full object-cover; object-position: 50% 10%; } }
+  .covers .no-covers { @apply col-span-full grid place-items-center bg-ground; svg { @apply w-9; fill: var(--edge); } }
+  .next-up { @apply mt-9; h3 { @apply mb-2.5 text-lg; } ol { @apply overflow-clip rounded-lg bg-surface; } li + li { @apply border-t border-line; } }
+  .next-up a { @apply grid grid-cols-[3rem_9.5rem_minmax(0,1fr)_auto] items-center gap-4 py-2 pr-4 pl-2 text-ink no-underline; &:hover { @apply bg-raised; } &:focus-visible { outline-offset: -2px; } > span:first-child { @apply h-14 overflow-hidden rounded-md bg-raised; } img { @apply block size-full object-cover; object-position: 50% 10%; } }
+  .next-day { @apply font-semibold; }
+  .next-day span, .next-name span { @apply block text-sm font-normal text-ink-2; }
+  .next-name { @apply min-w-0 wrap-anywhere; }
+  .overdue .next-day, .overdue .next-day span { @apply text-late; }
+
+  /* ---------- one item in a pop-up. It's one size for every shape of picture, so Next stays under the mouse. */
+  #backdrop { @apply fixed inset-0 z-8; background: var(--veil); }
+  #detail { @apply fixed inset-0 z-9 m-auto grid h-[calc(100vh-5rem)] w-[min(100vw-3rem,84rem)] overflow-clip rounded-xl bg-surface shadow-pop; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 25rem; }
+  .detail-head { @apply col-start-2 flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3; h2 { @apply order-1 basis-full text-base; } }
+  .steps { @apply flex items-center gap-1.5; }
+  .place { @apply mr-1.5 text-sm whitespace-nowrap text-ink-2; }
+  #detail [data-src] { @apply col-start-1 row-span-2 row-start-1 min-h-0 bg-well; > * { @apply block size-full object-contain; } }
+  #detail [data-part=body] { @apply overflow-auto px-5 py-4; }
+  .caption { @apply mb-5 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1.5; label { @apply font-semibold; } textarea { @apply col-span-full resize-y; } .warning { @apply col-span-full m-0; } }
+  #caption-state { @apply text-sm text-ink-2; }
+  .status { @apply mb-5; li { @apply grid grid-cols-[6.75rem_1fr] items-center gap-x-2.5 gap-y-2 border-t border-line py-3; } .mark { @apply justify-self-end; } .when-button { @apply col-span-full; } .warning { @apply col-span-full m-0; } .chip { @apply min-h-8; } }
+  .publish-state { @apply col-span-full text-sm; &:is(div) { @apply flex flex-wrap items-center gap-1.5; } .hint { @apply ml-1 text-ink-2; } }
+  .scheduled { @apply flex gap-1.5; svg { @apply mt-0.5 size-3.5 flex-none text-accent-ink; fill: currentColor; } }
+  .same-day { @apply -mt-2 mb-5; }
+  .file { @apply text-sm wrap-anywhere text-ink-2; }
+  #detail .file + .btn { @apply mt-4; }
+  .slide-name { @apply font-semibold wrap-anywhere; }
+  .slides { @apply my-2.5 grid grid-cols-6 gap-1.5; }
+  .slide { @apply relative block aspect-square w-full cursor-grab overflow-clip rounded-md bg-raised select-none; img { @apply block size-full object-cover; } .order { @apply absolute top-0.5 left-0.5 h-4.5 min-w-4.5; } &[aria-current] { outline: 2px solid var(--accent-ink); outline-offset: 1px; } &.drop { outline: 3px solid var(--accent); } &.ghost { @apply fixed; } }
+  .slide-hint { @apply text-sm text-ink-2; }
+  .slide-tools { @apply mt-2.5 mb-5 flex gap-1.5; .btn { @apply px-2.5 text-sm; } }
+  .group-name { @apply mb-4 block text-sm text-ink-2; input { @apply mt-1 block text-base; } }
+
+  /* ---------- windows */
+  dialog { @apply m-auto max-h-[85vh] w-[min(34rem,calc(100vw-2rem))] rounded-xl bg-surface p-5 text-ink shadow-pop; &::backdrop { background: var(--veil); } p { @apply max-w-[68ch]; } }
+  .dialog-head { @apply mb-4 flex items-center justify-between gap-3; }
+  dialog form label { @apply block font-semibold; }
+  dialog dl { @apply mb-4; } dialog dt { @apply text-sm text-ink-2; } dialog dd { @apply mb-3 font-medium; }
+  dialog ol { @apply mt-3 mb-4 list-decimal pl-5; li { @apply mb-1; } }
+  dialog code { @apply wrap-anywhere select-all; }
+  dialog textarea, dialog select, form.keys input:not([type=checkbox]) { @apply mt-1.5 mb-3 block; }
+  dialog textarea { @apply mb-0 resize-y; }
+  /* The steps beside the keys, so you can go back and forth without scrolling. */
+  dialog:has(.guided:not([hidden])) { @apply w-[min(62rem,calc(100vw-2rem))]; }
+  .guided { @apply grid grid-cols-[minmax(0,1fr)_19rem] gap-8; }
+  .login-steps { h3 { @apply mt-5 mb-1.5; } label { @apply grid grid-cols-[auto_1fr] gap-2.5 py-1 font-normal; } input { @apply mt-1 size-4; } label:has(:checked) { @apply text-ink-2; } code { @apply whitespace-nowrap; } }
+  .login-keys { @apply sticky top-0 self-start; }
+  .login-help { @apply mt-5 border-t border-line pt-4; summary { @apply w-fit; } dl { @apply mt-3 mb-0; } dt { @apply text-base font-semibold text-ink; } dd { @apply font-normal; } }
+  .field-note { @apply mt-2 mb-3.5 text-sm text-ink-2; &:empty { @apply m-0; } }
+  .actions { @apply mt-4 flex flex-wrap gap-2; }
+  #meta-change, #tiktok-change { @apply mt-4; }
+  .path-row { @apply mt-1.5 mb-3 flex gap-2; input { @apply min-w-0 flex-1; } }
+  .by-hand { @apply items-center; code { @apply min-w-0 flex-1 rounded-md bg-ground px-2.5 py-1.5; } }
+  .reminder-row { @apply mt-4 mb-2.5 flex items-center gap-3; label { @apply flex items-center gap-2; } input[type="checkbox"] { @apply size-4; } .field { @apply w-28; } }
+  .publish-item { @apply mb-4 flex items-center gap-3.5; img { @apply h-20 w-15 rounded-md bg-raised object-cover; } strong { @apply font-semibold wrap-anywhere; } p { @apply text-ink-2; } }
+  #publish .when-button { @apply mt-1.5; }
+  #publish label[for="publish-when"] { @apply mt-3; }
+  #publish-notes { @apply mt-2.5 mb-4; }
+  .publish-buttons { @apply flex flex-wrap gap-2; }
+  .note { @apply mt-1.5 text-ink-2; }
+  .error { @apply mb-3 font-medium text-error; }
+  #project > .error { @apply mt-3 mb-0; }
+  #project-delete p + p { @apply mt-2.5; }
+  .folder { @apply border-b border-line py-3; &:first-child { @apply pt-0; } h3 { @apply mb-1 text-base text-late; } }
+  .folder-top { @apply flex items-start justify-between gap-4; }
+  .folder-path { @apply font-semibold wrap-anywhere; }
+  .folder-note { @apply text-sm text-ink-2; &.missing { @apply text-error; } }
+  #folders-choose { @apply mb-4; }
+}
+
+/* ---------- movement */
+.flying { position: fixed; z-index: 11; transform-origin: 0 0; object-fit: fill; pointer-events: none; will-change: transform, clip-path; max-width: none; } /* see motion.js */
+@keyframes wait { to { opacity: 0.45; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(var(--from, 6px)); } }
+.toast { animation: arrive 200ms var(--ease-out); --from: 8px; }
+:popover-open { animation: arrive 140ms var(--ease-out); --from: -4px; }
+dialog[open] { animation: arrive 200ms var(--ease-out); --from: 10px; }
+
+/* Connected accounts shrink to their icons, so the header stays on one line. With less room, the others do too. */
+@media (max-width: 1440px) { .bar .login.on { width: 2rem; padding-inline: 0; } .bar .login.on span { @apply sr-only; } }
+@media (max-width: 1340px) { .bar .login { width: 2rem; padding-inline: 0; } .bar .login span { @apply sr-only; } }
+
+/* A narrow window: undated and overdue items go above the days instead of beside them, and the page scrolls as a whole. */
+@media (max-width: 760px) {
+  .bar { gap: 0.25rem; padding-inline: 0.75rem; }
+  .tabs a, #manage { padding-inline: 0.5rem; }
+  .tabs a[aria-current]::after { inset-inline: 0.5rem; bottom: 0; }
+  .bar .tabs { order: 1; flex: 1; min-height: 2.5rem; }
+  .bar-end { display: contents; }
+  .bar #login-facebook { margin-left: auto; }
+  body:not(:has(#login-facebook:not([hidden]))) #theme { margin-left: auto; }
+  #manage, body:has(#manage:not([hidden])) #theme { order: 2; }
+  #add { display: none; }
+  #project-button { max-width: 9rem; }
+  .workspace-all .end { margin-left: 0; }
+  .pick-bar .hint { display: none; }
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .toolbar > *, .toolbar .end { flex: none; flex-wrap: nowrap; }
+  .toolbar .end { margin-left: 0; }
+  .guide li:not([aria-current]) { display: none; }
+  .next-up a { grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; }
+  .next-up a > span:first-child { grid-row: 1 / 3; }
+  .next-day span { display: inline; margin-left: 0.4rem; }
+  .next-name { grid-area: 2 / 2; }
+  .next-up .brands { grid-area: 1 / 3 / 3; }
+  main[data-page="calendar"] { overflow: auto; }
+  main[data-page="calendar"] > * { flex: none; }
+  .plan { flex-direction: column; }
+  .plan > .scroll { flex: none; height: calc(100dvh - 3rem); }
+  .plan .side { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .tray, .late { min-height: 0; max-height: none; flex: none; }
+  .plan :is(.tray-list, .late-list) { display: flex; flex-direction: row; align-items: start; }
+  .side .card { width: 13rem; }
+  .side .card.picture { width: 8rem; }
+  .plan .tray-list > .btn { flex: none; align-self: center; }
+  .week { grid-template-columns: repeat(7, minmax(11rem, 1fr)); }
+  .week-empty { left: 1rem; right: auto; }
+  .list :is(th:nth-child(3), td:nth-child(4), th:nth-child(4), td:nth-child(5)) { display: none; }
+  .list .name-cell { min-width: 0; }
+  .list .chip-cell { width: 1px; padding-inline: 0.2rem; }
+  .list th.chip-cell { font-size: 0; }
+  .list .chip.icon { width: 2.5rem; }
+  .list .chip-when { display: none; }
+  #detail { width: 100vw; height: 100dvh; display: block; overflow: auto; border-radius: 0; }
+  #detail .detail-head { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  #detail [data-src] { height: 45vh; }
+  #detail [data-part=body] { overflow: visible; }
+  .guided { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .login-steps code { white-space: normal; }
+  .login-keys { position: static; }
+}
+/* Fingers need more room than a mouse. 16px keeps phones from zooming in on a field. */
+@media (pointer: coarse) {
+  .btn, .chip, .segs button, .tabs a, #project-list a, .mark, .when-button, .card-time, .time-chip, .pick-day, h1 a { min-height: 2.75rem; }
+  .bar .login, .btn.icon-only { width: 2.75rem; }
+  .more, .pick { width: 2.75rem; height: 2.75rem; }
+  .size input { height: 2.75rem; }
+  input:not([type=checkbox], [type=range]), textarea, select { font-size: 1rem !important; }
+}
+@media (hover: none) { .pick, .about { opacity: 1 !important; } }
+/* Less movement: things still fade and change colour, but nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  .toast, :popover-open, dialog[open] { --from: 0px; animation-timing-function: linear; }
+  .skeleton i { animation: none; }
+}
+/* With forced colours, backgrounds are gone, so what's on needs another sign. */
+@media (forced-colors: active) {
+  [aria-pressed="true"], [aria-current], .picked, .day.today .day-head { outline: 2px solid Highlight; outline-offset: -2px; }
+  .thumb, .covers span { forced-color-adjust: none; }
+}

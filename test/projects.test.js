@@ -167,9 +167,9 @@ test('clicking the reminder opens the project it’s about, or all of them', asy
   };
   await opened(`http://localhost:${app.port}`);
   await set(app, second, app.ids['a.jpg'], 'tiktok', { date: dayFromNow(-1) });
-  await opened(`/?project=${second}#timeline`);
+  await opened(`/?project=${second}#calendar`);
   await set(app, first, app.ids['a.jpg'], 'tiktok', { date: dayFromNow(0) });
-  await opened('/?project=all#timeline');
+  await opened('/?project=all#calendar');
 });
 
 test('all projects together: every item once per project, and each change lands in its own', async (t) => {

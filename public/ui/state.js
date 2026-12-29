@@ -1,28 +1,29 @@
 // What the page is showing right now, shared by every screen.
 import { addDays, dayDate, dayKey } from '../../core/days.js';
 import { ALL, DEFAULT_TIME, HOME, isLate } from '../../core/plan.js';
-import { fmtClock, fmtDay } from './dom.js';
+import { fmtClock, fmtDay, fmtWeekday, fmtYear } from './dom.js';
 
 /** A choice this browser remembers, or the usual one. */
 const remembered = (key, options, usual) => (options.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : usual);
-// How items are shown: see library.js and timeline.js.
-export const LAYOUTS = { library: { folders: 'Folders', list: 'List', pictures: 'Pictures' }, timeline: { list: 'List', pictures: 'Pictures' } };
+// How items are shown: see library.js and calendar.js.
+export const LAYOUTS = { library: { folders: 'Folders', list: 'List', pictures: 'Pictures' }, calendar: { list: 'List', pictures: 'Pictures' } };
 
 export const ui = {
   // What this page shows: a project's id, ALL, or HOME for the start page. It stays the same until the page is loaded
   // again, so an answer that comes late, or an Undo, can't end up in another project.
   project: new URLSearchParams(location.search).get('project') || HOME,
   state: null,           // { project, projects, folders, lost, reminder, accounts, jobs, media }, the last answer from the server
-  view: null,            // library | timeline
+  view: null,            // library | calendar
   layout: Object.fromEntries(Object.entries(LAYOUTS).map(([page, options]) => [page, remembered(`${page}-layout`, Object.keys(options), 'pictures')])),
   size: Object.fromEntries(Object.keys(LAYOUTS).map((page) => [page, Number(localStorage.getItem(`${page}-size`)) || 1])), // of pictures, 1 is the usual
   libraryFilter: new Set(), // unsorted and platforms. Shows what fits any of them, or everything when it's empty
-  typeFilter: { library: new Set(), timeline: new Set() }, // file endings such as MP4, in the same way, see types.js
+  typeFilter: { library: new Set(), calendar: new Set() }, // file endings such as MP4, in the same way, see types.js
+  platformFilter: new Set(), // of the calendar. Shows any of them, or every platform when it's empty
+  week: null,            // the Monday of the week in the calendar, or null for this week, also after midnight on Sunday
   postedFilter: 'all',   // all | todo | posted
   justSorted: new Set(), // stay visible under "Not sorted" until the filter changes, so more platforms can be added
   picking: null,         // while selecting several items: button | circle, whichever started it, see picking.js
-  picked: new Set(),     // what's selected: item ids in the library, card keys in the timeline
-  moveDate: null,        // the day chosen for moving selected cards
+  picked: new Set(),     // what's selected: item ids in the library, card keys in the calendar
   selected: null,        // id open in the pop-up
   queue: [],             // the items Previous and Next go through: what the page showed when the pop-up opened
   slideIndex: 0,         // slide shown in the pop-up when a carousel is open
@@ -54,6 +55,8 @@ export function dayName(key) {
 }
 /** "2 Jan, 18:00" */
 export const momentName = ({ date, time }) => `${fmtDay(dayDate(date))}${time ? `, ${fmtClock(time)}` : ''}`;
+/** "Fri 2 Jan, 18:00", with the year if it isn't this one. */
+export const longMoment = ({ date, time }) => `${fmtWeekday(dayDate(date))} ${fmtDay(dayDate(date))}${date.slice(0, 4) === today().slice(0, 4) ? '' : ` ${fmtYear(dayDate(date))}`}${time ? `, ${fmtClock(time)}` : ''}`;
 /** The time that a date gets when you don't pick one: the last one you did pick. */
 export const lastTime = () => localStorage.getItem('time') || DEFAULT_TIME;
 export const rememberTime = (time) => localStorage.setItem('time', time);
@@ -67,7 +70,7 @@ let draw;
 export const connect = (functions) => { draw = functions; };
 /** Draws everything again from ui. */
 export const render = () => draw.render();
-/** Switches to the library or the timeline. */
+/** Switches to the library or the calendar. */
 export const go = (view) => draw.go(view);
 /** Opens an item in the pop-up, or closes it when id is null. */
 export const select = (id) => draw.select(id);

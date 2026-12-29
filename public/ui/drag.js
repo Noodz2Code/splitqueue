@@ -1,10 +1,12 @@
-// Drag and drop, for cards in the timeline and slides in the pop-up.
+// Drag and drop, for cards in the calendar and slides in the pop-up.
 // Pointer events rather than native drag: Firefox won't start a native drag from the buttons inside a card.
+import { addDays } from '../../core/days.js';
+import { weekOf } from '../../core/calendar.js';
 import { setDates } from './actions.js';
 import { moveSlide } from './carousels.js';
-import { h } from './dom.js';
+import { fmtClock, h } from './dom.js';
 import { donePicking, pickedCards } from './picking.js';
-import { find, ui } from './state.js';
+import { find, lastTime, render, today, ui } from './state.js';
 import { applyPending } from './sync.js';
 
 /** cards: what moves along, as [{ item, platforms }]. */
@@ -15,7 +17,7 @@ function startDrag(e, cards) {
   ui.drag = { cards, platforms: cards.flatMap((c) => c.platforms), source, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: e.clientX - box.left, dy: e.clientY - box.top, width: box.width, active: false };
 }
 
-/** A card of the timeline. If it's one of the selected ones, the others come along. */
+/** A card of the calendar. If it's one of the selected ones, the others come along. */
 export function startCardDrag(e, item, platforms) {
   const picked = e.currentTarget.classList.contains('picked');
   startDrag(e, picked ? pickedCards() : [{ item, platforms }]);
@@ -34,7 +36,9 @@ function dropTarget() {
     const over = el?.closest('.slide');
     return over ? { el: over, index: Number(over.dataset.index) } : null;
   }
-  if (!el || el.closest('.lane, .corner')) return null;
+  if (!el) return null;
+  const arrow = el.closest('[data-week]');
+  if (arrow) return { el: arrow, week: Number(arrow.dataset.week) };
   if (el.closest('.tray')) return { tray: true };
   const day = el.closest('[data-day]')?.dataset.day;
   return day ? { day } : null;
@@ -46,29 +50,45 @@ function paintDrag() {
   const target = dropTarget();
   drag.target = target;
   const spots = !target ? [] : target.el ? [target.el] : target.tray ? [document.querySelector('.tray')]
-    : [...document.querySelectorAll(`[data-day="${target.day}"]`)].filter((c) => !c.dataset.platform || drag.platforms.includes(c.dataset.platform));
+    : [document.querySelector(`.day[data-day="${target.day}"]`)];
+  if (target?.day) spots[0].dataset.lands = drag.cards.length > 1 ? `Move ${drag.cards.length} here` : `At ${fmtClock(drag.cards[0].item.sorted[drag.platforms[0]]?.time || lastTime())}`;
   document.querySelectorAll('.drop').forEach((c) => { if (!spots.includes(c)) c.classList.remove('drop'); });
   spots.forEach((c) => c.classList.add('drop'));
 }
 
-/** Keep moving through the days while the pointer rests near an edge. */
+const FLIP_AFTER = 600; // milliseconds over an arrow or the calendar's edge before it goes to the next week
+const FLIP_AGAIN = 900;
+
+/** Which way to turn the week while a card is held over an arrow, or against the left or right edge of the calendar. */
+function flipping(r) {
+  const { drag } = ui;
+  if (drag.target?.week) return drag.target.week;
+  // Cards from the tray cross the left edge on their way in, so that only counts once the pointer has been past it.
+  if (drag.x > r.left + 60) drag.entered = true;
+  if (drag.y < r.top || drag.y > r.bottom) return 0;
+  return drag.x > r.right - 20 ? 1 : drag.entered && drag.x > r.left - 20 && drag.x < r.left + 20 ? -1 : 0;
+}
+
+/** Runs while something is dragged: turns the week, and scrolls near the top and bottom. */
 function edgeScroll() {
   const { drag } = ui;
   if (!drag?.active) return;
-  if (drag.slide != null) { paintDrag(); requestAnimationFrame(edgeScroll); return; }
-  const scroll = document.querySelector('.plan .scroll');
-  const r = scroll.getBoundingClientRect();
-  const left = r.left + document.querySelector('.corner').offsetWidth;
-  const near = 70;
-  // Cards from the tray cross the left edge on their way in, so it only scrolls once the pointer has been past it.
-  if (drag.x > left + near) drag.entered = true;
-  if (drag.y > r.top && drag.y < r.bottom) {
-    if (drag.x > r.right - near) scroll.scrollLeft += Math.min(18, (drag.x - r.right + near) / 4);
-    else if (drag.entered && drag.x > r.left && drag.x < left + near) scroll.scrollLeft -= Math.min(18, (left + near - drag.x) / 4);
-  }
-  if (drag.x > r.left) {
-    if (drag.y > r.bottom - 40) scroll.scrollTop += 8;
-    else if (drag.y < r.top + 40) scroll.scrollTop -= 8;
+  if (drag.slide == null) {
+    const scroll = document.querySelector('.plan .scroll');
+    const r = scroll.getBoundingClientRect();
+    const by = flipping(r);
+    if (by !== drag.flip) Object.assign(drag, { flip: by, flipAt: performance.now() + FLIP_AFTER });
+    else if (by && performance.now() > drag.flipAt) {
+      drag.flipAt = performance.now() + FLIP_AGAIN;
+      const [now] = weekOf(today());
+      const week = addDays(ui.week || now, 7 * by);
+      ui.week = week === now ? null : week;
+      render();
+    }
+    if (drag.x > r.left) {
+      if (drag.y > r.bottom - 40) scroll.scrollTop += 8;
+      else if (drag.y < r.top + 40) scroll.scrollTop -= 8;
+    }
   }
   paintDrag();
   requestAnimationFrame(edgeScroll);
@@ -90,6 +110,7 @@ export function endDrag(drop) {
   const cards = d.cards.map(({ item, platforms }) => ({ item: find(item.id), platforms })).filter(({ item }) => item);
   if (!drop || !d.target || !cards.length) return;
   if (d.slide != null) { moveSlide(cards[0].item, d.slide, d.target.index); return; }
+  if (d.target.week) return;
   setDates(cards, d.target.tray ? null : d.target.day).then((moved) => { if (moved && d.picked) donePicking(); });
 }
 

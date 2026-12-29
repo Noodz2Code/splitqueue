@@ -28,7 +28,7 @@ export function createScheduling({ store: { plan, save }, projects, url }) {
     const several = plan.projects.length > 1;
     const { title, lines } = failedReminder(failed.map((post) => ({ ...post, project: several && post.project.name })));
     const [{ project, id }] = failed;
-    const address = failed.length === 1 ? `${url}/?project=${project.id}&open=${id}#timeline` : url;
+    const address = failed.length === 1 ? `${url}/?project=${project.id}&open=${id}#calendar` : url;
     await notify(title, lines, address).catch((e) => console.error(`A scheduled post failed, and the notification about it too: ${e.message}`));
   }
 
