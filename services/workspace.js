@@ -2,10 +2,12 @@
 import crypto from 'node:crypto';
 import { dayKey } from '../core/days.js';
 import { UserError } from '../core/errors.js';
-import { ALL, HOME, isLate, newProject, platformsOf, projectName } from '../core/plan.js';
+import { ALL, HOME, isLate, newProject, openPosts, platformsOf, projectName } from '../core/plan.js';
 import { createLibrary } from './library.js';
 import { createPlanning } from './planning.js';
 import { createPublishing } from './publishing.js';
+
+const UPCOMING = 6; // posts of each project that the start page can show
 
 export function createWorkspace({ store: { plan: saved, save, backup }, mediaCache, meta }) {
   const opened = new Map(); // project id -> { project, library, planning, publishing }
@@ -35,14 +37,17 @@ export function createWorkspace({ store: { plan: saved, save, backup }, mediaCac
   const viewOf = (id) => ((id === ALL ? saved.projects.length > 1 : find(id)) ? id : HOME);
 
   function summary({ project, folders, media }, today) {
-    const open = media.flatMap((m) => platformsOf(m).map((p) => m.sorted[p])).filter((e) => e.date && !e.posted);
+    const posts = openPosts(media);
+    const cover = (m) => { const { id, mtime } = m.slides?.[0] || m; return { id, mtime }; };
     return {
       id: project.id, name: project.name, folders: folders.length, items: media.length,
       sorted: media.filter((m) => m.kind !== 'carousel' && platformsOf(m).length).length, carousels: media.filter((m) => m.kind === 'carousel').length,
       account: meta.status(project.id).facebook,
-      late: open.filter((e) => isLate(e, today)).length,
-      next: open.map((e) => e.date).filter((d) => d >= today).sort()[0] || null,
-      covers: media.slice(0, 4).map((m) => m.slides?.[0] || m).map(({ id, mtime }) => ({ id, mtime })),
+      planned: media.some((m) => platformsOf(m).some((p) => m.sorted[p].date)),
+      late: posts.filter((e) => isLate(e, today)).reduce((n, e) => n + e.platforms.length, 0),
+      next: posts.find((e) => e.date >= today)?.date || null,
+      upcoming: posts.slice(0, UPCOMING).map(({ item, date, platforms }) => ({ id: item.id, name: item.name, date, platforms, cover: cover(item) })),
+      covers: media.slice(0, 4).map(cover),
     };
   }
 

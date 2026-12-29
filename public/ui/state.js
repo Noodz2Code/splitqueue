@@ -1,6 +1,7 @@
 // What the page is showing right now, shared by every screen.
-import { dayKey } from '../../core/days.js';
+import { addDays, dayDate, dayKey } from '../../core/days.js';
 import { ALL, HOME, isLate } from '../../core/plan.js';
+import { fmtDay } from './dom.js';
 
 /** A choice this browser remembers, or the usual one. */
 const remembered = (key, options, usual) => (options.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : usual);
@@ -37,10 +38,20 @@ export const projectName = (id = ui.project) => (id === ALL ? 'All workspaces' :
 export const projectOf = (id) => (id.includes(':') ? id.split(':')[0] : ui.project);
 export const plainId = (id) => id.split(':').pop();
 
+/** Where a file is, from the added folder down. */
+export function folderName(folder) {
+  const root = ui.state.folders.map((f) => f.path).find((p) => folder === p || folder.startsWith(`${p}/`)) || '';
+  return folder.slice(root.length + 1) || root.split('/').pop();
+}
+
 /** "Instagram, TikTok or Facebook" */
 export const eitherOf = (list) => new Intl.ListFormat('en', { type: 'disjunction' }).format(list);
 
 export const today = () => dayKey(new Date());
+/** "Today", "Tomorrow" or a date, as someone would say it. */
+export function dayName(key) {
+  return key === today() ? 'Today' : key === addDays(today(), 1) ? 'Tomorrow' : fmtDay(dayDate(key));
+}
 export const find = (id) => ui.state.media.find((m) => m.id === id);
 export const isGroup = (item) => item.kind === 'carousel';
 export const isOverdue = (entry) => isLate(entry, today());

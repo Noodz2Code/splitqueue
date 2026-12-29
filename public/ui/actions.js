@@ -1,8 +1,10 @@
 // Changes to items: sorting, dates and posted marks. Each one can be undone.
 import { dayDate } from '../../core/days.js';
+import { openPosts } from '../../core/plan.js';
 import { names, PLATFORMS, plural } from '../../core/platforms.js';
 import { fmtDay, notice, undoable } from './dom.js';
-import { find, plainId, projectOf, render, ui } from './state.js';
+import { landed, ticked } from './motion.js';
+import { find, plainId, projectOf, render, today, ui } from './state.js';
 import { api, apply } from './sync.js';
 
 /** Saves [{ id, platform, value }], where value is { date, posted }, or null to take the item off that platform. Resolves to true if it worked. */
@@ -16,6 +18,8 @@ export async function change(changes, message) {
       next = await api('POST', '/api/items', { changes: own }, project);
     }
     apply(next);
+    landed(new Set(changes.filter((c, i) => c.value?.date && c.value.date !== before[i].value?.date).map((c) => c.id)));
+    ticked(new Set(changes.filter((c, i) => c.value?.posted && !before[i].value?.posted).map((c) => c.id)));
     undoable(typeof message === 'function' ? message(next) : message, (text) => change(before, text));
     return true;
   } catch (e) { notice(e.message); render(); return false; }
@@ -54,5 +58,5 @@ export function setPosted(cards, on) {
   const marked = cards.flatMap(({ item, platforms }) => platforms.map((p) => ({ item, p }))).filter(({ item, p }) => Boolean(item.sorted[p].posted) !== on);
   const what = marked.length === 1 ? marked[0].item.name : plural(marked.length, 'card');
   return change(marked.map(({ item, p }) => ({ id: item.id, platform: p, value: { ...item.sorted[p], posted: on ? new Date().toISOString() : null } })),
-    `${what} marked ${on ? 'posted' : 'not posted'}${marked.length === 1 ? ` on ${PLATFORMS[marked[0].p]}` : ''}`);
+    (next) => `${what} marked ${on ? 'posted' : 'not posted'}${marked.length === 1 ? ` on ${PLATFORMS[marked[0].p]}` : ''}${on && !openPosts(next.media).some((post) => post.date <= today()) ? '. Nothing else is due today' : ''}`);
 }

@@ -1,14 +1,17 @@
 // The pop-up for one item, with its dates, posted marks, publishing and slides.
-import { addDays } from '../../core/days.js';
+import { addDays, dayDate } from '../../core/days.js';
 import { canPublish, CAPTION_MAX, carouselWarnings, KEYS, PLATFORMS, plural } from '../../core/platforms.js';
 import { setDate, toggleSort } from './actions.js';
 import { captionOf, saveCaptions, typeCaption } from './captions.js';
 import { editGroup, moveSlide, takeOut, ungroup } from './carousels.js';
-import { $, fmtFull, h, warnIcon } from './dom.js';
+import { $, fmtDay, fmtFull, h, warnIcon } from './dom.js';
 import { startSlideDrag } from './drag.js';
 import { chip, images, postedBox } from './parts.js';
+import { closedTo, openedFrom, stepped } from './motion.js';
 import { openPublish } from './publish.js';
-import { find, inAll, isGroup, plainId, projectName, projectOf, today, ui } from './state.js';
+import { find, folderName, inAll, isGroup, plainId, projectName, projectOf, today, ui } from './state.js';
+
+let openedAt = null; // the item the pop-up opened with
 
 export function select(id) {
   const opening = id && !ui.selected;
@@ -17,7 +20,10 @@ export function select(id) {
   ui.selected = id;
   document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id));
   renderDetail();
-  if (opening) $('detail').querySelector('[data-key=detail-close]').focus();
+  if (!opening) return;
+  openedAt = id;
+  $('detail').querySelector('[data-key=detail-close]').focus();
+  openedFrom(id, $('detail'), $('backdrop'));
 }
 
 /** The nearest item before (-1) or after (1) this one that still exists. The order stays the same while you make changes. */
@@ -31,6 +37,7 @@ export function step(by) {
   const next = beside(by);
   if (!next) return;
   select(next);
+  stepped($('detail'), by);
   if (document.activeElement === document.body || document.activeElement?.disabled) $('detail').querySelector('[data-key=detail-close]').focus();
 }
 
@@ -44,10 +51,12 @@ document.addEventListener('keydown', (e) => {
 
 export function closeDetail() {
   const id = ui.selected;
+  const media = $('detail').querySelector('[data-src]')?.getBoundingClientRect();
   select(null);
   const name = document.querySelector(`#main [data-id="${id}"] .name`);
-  name?.closest('[data-id]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); // you may have gone far from where you opened it
+  if (id !== openedAt) name?.closest('[data-id]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); // you may have gone far
   name?.focus({ preventScroll: true });
+  closedTo(id, media);
 }
 
 /** Redrawing between mouse down and mouse up would remove the button being clicked, so wait for the click. */
@@ -65,7 +74,7 @@ function publishPart(item, p) {
   if (entry.posted) return entry.link && h('p', { class: 'publish-state' }, h('a', { href: entry.link, target: '_blank', rel: 'noopener' }, `View on ${PLATFORMS[p]}`));
   return [
     job?.status === 'failed' && h('p', { class: 'warning' }, warnIcon(), h('span', {}, `Not published. ${job.error}`)),
-    h('div', { class: 'publish-state' }, h('button', { type: 'button', class: 'btn', 'data-key': `publish-${p}`, onclick: () => openPublish(item, p) }, `Publish to ${PLATFORMS[p]}…`)),
+    h('div', { class: 'publish-state' }, h('button', { type: 'button', class: `btn${entry.date && entry.date <= today() ? ' primary' : ''}`, 'data-key': `publish-${p}`, onclick: () => openPublish(item, p) }, `Publish to ${PLATFORMS[p]}…`)),
   ];
 }
 
@@ -81,6 +90,16 @@ function detailRow(item, p) {
     date, entry && postedBox(item, p, 'detail'),
     publishPart(item, p),
     carouselWarnings(item, p).map((text) => h('p', { class: 'warning' }, warnIcon(), h('span', {}, text))));
+}
+
+/** One click instead of picking the same date again for each platform. */
+function sameDay(item) {
+  const on = KEYS.filter((p) => item.sorted[p]);
+  const date = on.map((p) => item.sorted[p].date).find(Boolean);
+  const others = on.filter((p) => !item.sorted[p].date && !item.sorted[p].posted);
+  if (!date || !others.length) return null;
+  return h('p', { class: 'same-day' }, h('button', { type: 'button', class: 'link', 'data-key': 'same-day', onclick: () => setDate(find(item.id), others, date) },
+    `Use ${fmtDay(dayDate(date))} for ${others.map((p) => PLATFORMS[p]).join(' and ')} too`));
 }
 
 function showSlide(index) {
@@ -117,7 +136,7 @@ const carouselName = (item) => h('label', { class: 'group-name' }, 'Carousel nam
 }));
 
 const field = (item) => h('textarea', {
-  id: 'item-caption', rows: 5, 'data-key': 'item-caption', placeholder: 'What the post says, with its hashtags', 'aria-describedby': 'caption-state',
+  id: 'item-caption', rows: 5, dir: 'auto', 'data-key': 'item-caption', placeholder: 'What the post says, with its hashtags', 'aria-describedby': 'caption-state',
   oninput: (e) => { typeCaption(item.id, e.target.value); captionLength(item.id, e.target.value); },
   onblur: () => { saveCaptions(); redrawAfterClick(); },
 }, captionOf(item));
@@ -166,7 +185,7 @@ export function renderDetail() {
     el.addEventListener('error', () => { if (el.isConnected) media.replaceChildren(h('p', { class: 'loading' }, 'Your browser can’t show this file. Open it in another app instead.')); });
     media.append(el);
     if (oldMedia) oldMedia.replaceWith(media);
-    else popup.replaceChildren(h('div', { class: 'detail-head' }, h('h2', { id: 'detail-title' }, item.name),
+    else popup.replaceChildren(h('div', { class: 'detail-head' }, h('h2', { id: 'detail-title', dir: 'auto' }, item.name),
       h('div', { class: 'steps' }, steps()), h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close')), media, h('div', { 'data-part': 'body' }));
   }
   popup.dataset.item = item.id;
@@ -178,9 +197,10 @@ export function renderDetail() {
     isGroup(item) && carouselPart(item),
     captionPart(item),
     h('ul', { class: 'status' }, KEYS.map((p) => detailRow(item, p))),
+    sameDay(item),
     isGroup(item) && carouselName(item),
-    h('dl', {}, inAll() && [h('dt', {}, 'Workspace'), h('dd', {}, h('a', { href: `/?project=${projectOf(item.id)}#timeline` }, projectName(projectOf(item.id))))],
-      h('dt', {}, 'Created'), h('dd', {}, fmtFull(item.created)), h('dt', {}, 'Folder'), h('dd', {}, item.folder)),
+    h('p', { class: 'file' }, inAll() && [h('a', { href: `/?project=${projectOf(item.id)}#timeline` }, projectName(projectOf(item.id))), ' · '],
+      h('span', { title: fmtFull(item.created) }, `Created ${fmtDay(item.created)}`), ' · ', h('span', { title: item.folder }, folderName(item.folder))),
     isGroup(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel'),
   ];
   const said = same && $('caption-state')?.textContent;

@@ -3,15 +3,16 @@ import { dayDate } from '../core/days.js';
 import { platformsOf } from '../core/plan.js';
 import { renderAccounts } from './ui/accounts.js';
 import { closeDetail, renderDetail, select } from './ui/detail.js';
-import { $ } from './ui/dom.js';
+import { $, h } from './ui/dom.js';
 import { endDrag } from './ui/drag.js';
 import { chooseFolder, openFolders, renderFolders } from './ui/folders.js';
+import { guideList, isNew } from './ui/guide.js';
 import { homePage } from './ui/home.js';
-import { fillRows, libraryPage } from './ui/library.js';
+import { fillRows, holdPlace, libraryPage } from './ui/library.js';
 import { button, empty } from './ui/parts.js';
 import { stopPicking } from './ui/picking.js';
 import { renderProjects } from './ui/projects.js';
-import { atHome, connect, inAll, isOverdue, ui } from './ui/state.js';
+import { atHome, connect, find, inAll, isOverdue, ui } from './ui/state.js';
 import { refresh } from './ui/sync.js';
 import { dayWidth, showToday, timelinePage } from './ui/timeline.js';
 
@@ -28,10 +29,13 @@ function go(next) {
   if (next === 'timeline') showToday();
 }
 
-function render() {
+function render() { holdPlace(draw); }
+
+function draw() {
   const main = $('main');
   const old = main.querySelector('.scroll');
   const pos = old && { left: old.scrollLeft, top: old.scrollTop, first: old.querySelector('.timeline')?.dataset.first, day: dayWidth(), page: main.dataset.page };
+  const down = main.scrollTop; // in a narrow window the whole Timeline page scrolls
   const lists = ['.tray-list', '.late-list'].map((list) => [list, main.querySelector(list)?.scrollTop || 0]);
   const focusKey = document.activeElement?.dataset?.key;
 
@@ -39,16 +43,17 @@ function render() {
     if (tab === ui.view) $(`tab-${tab}`).setAttribute('aria-current', 'page'); else $(`tab-${tab}`).removeAttribute('aria-current');
   }
   const late = ui.state.media.reduce((n, m) => n + platformsOf(m).filter((p) => isOverdue(m.sorted[p])).length, 0);
-  $('tab-timeline').textContent = late && ui.view !== 'timeline' ? `Timeline (${late} overdue)` : 'Timeline'; // the timeline has its own overdue list
+  $('tab-timeline').replaceChildren('Timeline', late && ui.view !== 'timeline' ? h('span', { class: 'pill' }, `${late} overdue`) : ''); // the timeline has its own overdue list
   main.dataset.page = atHome() ? 'home' : ui.view;
   main.classList.toggle('picking', Boolean(ui.picking));
   main.style.setProperty('--size', ui.size[ui.view] || 1);
   if (atHome()) main.replaceChildren(homePage());
   else if (inAll()) main.replaceChildren(...timelinePage().filter(Boolean));
   else if (!ui.state.folders.length) {
-    main.replaceChildren(empty('Add a folder to start', 'You’ll see every video and image in it. Sort each one to Instagram, TikTok or Facebook, then drag it onto a day.', button('Add folder', chooseFolder, true)));
+    main.replaceChildren(isNew() ? empty('Plan your first post', 'It takes three steps.', guideList(), button('Add folder', chooseFolder, true))
+      : empty('Add a folder to start', 'You’ll see every video and picture in it, ready to sort and plan.', button('Add folder', chooseFolder, true)));
   } else if (!ui.state.media.length) {
-    main.replaceChildren(empty('No videos or images in your folders yet', 'splitqueue looks for MP4, MOV, WebM, MKV, AVI, JPG, PNG, HEIC, WebP, GIF and AVIF files, including inside subfolders. New ones show up here by themselves.', button('Check folders', openFolders, true)));
+    main.replaceChildren(empty('No videos or pictures in your folders yet', 'New ones show up here by themselves, also from subfolders. splitqueue reads MP4, MOV, WebM, MKV, AVI, JPG, PNG, HEIC, WebP, GIF and AVIF files.', button('Check folders', openFolders, true)));
   } else {
     main.replaceChildren(...(ui.view === 'library' ? libraryPage() : timelinePage()).filter(Boolean));
   }
@@ -64,6 +69,7 @@ function render() {
     scroll.scrollLeft = (pos.day ? pos.left * dayWidth() / pos.day : pos.left) + shift;
   }
   for (const [list, top] of lists) if (main.querySelector(list)) main.querySelector(list).scrollTop = top;
+  main.scrollTop = down;
   renderDetail();
   renderProjects();
   renderFolders();
@@ -85,6 +91,16 @@ window.addEventListener('hashchange', () => {
 if (['#library', '#timeline'].includes(location.hash)) ui.view = inAll() ? 'timeline' : location.hash.slice(1);
 refresh().then(() => {
   if (ui.state && ui.view === 'timeline') showToday();
+  openFromAddress();
 });
+/** The start page links straight to an item. */
+function openFromAddress() {
+  const query = new URLSearchParams(location.search);
+  const id = query.get('open');
+  if (!id) return;
+  query.delete('open');
+  history.replaceState(null, '', `/?${query}${location.hash}`);
+  if (ui.state && find(id)) select(id);
+}
 setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });

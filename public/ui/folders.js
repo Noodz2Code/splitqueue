@@ -68,6 +68,7 @@ async function removeFolder(folder) {
 
 $('add').addEventListener('click', chooseFolder);
 $('manage').addEventListener('click', openFolders);
+$('folders-choose').addEventListener('click', () => { $('folders').close(); chooseFolder(); }); // its message is behind the window otherwise
 $('folders-close').addEventListener('click', () => $('folders').close());
 $('add-form').addEventListener('submit', async (e) => {
   e.preventDefault();

@@ -26,6 +26,8 @@ export const checkIcon = () => icon('M2 6.5 4.8 9.3 10 3.2', '0 0 12 12');
 export const plusIcon = () => icon('M6 2v8M2 6h8', '0 0 12 12');
 export const minusIcon = () => icon('M2 6h8', '0 0 12 12');
 export const moreIcon = () => icon('M3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z', '0 0 16 16');
+/** The splitqueue mark: posts at different places in the week. */
+export const queueIcon = () => icon('M2 2h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM6 6.5h8a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1zM4 11h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z', '0 0 16 16');
 export const warnIcon = () => icon('M8 1.5 15.2 14H.8zM7.2 6v4h1.6V6zm0 5v1.6h1.6V11z', '0 0 16 16');
 export const playIcon = () => icon('M4 2.5v11l9-5.5z', '0 0 16 16');
 export const stackIcon = () => icon('M2 5h9v9H2zM5 2h9v9h-2V4H5z', '0 0 16 16');
@@ -62,7 +64,7 @@ export function undoable(message, again) {
 }
 export function toast(message, action, label) {
   clearTimeout(toastTimer);
+  $('toast').hidden = false; // before the text, so screen readers notice it
   $('toast').replaceChildren(message, action ? h('button', { type: 'button', onclick: () => { $('toast').hidden = true; action(); } }, label) : '');
-  $('toast').hidden = false;
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 7000);
 }
