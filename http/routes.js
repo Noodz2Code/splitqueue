@@ -58,6 +58,7 @@ export function createHandler({ workspace, reminders, meta, mediaCache, token })
   const changes = {
     '/api/accounts/page': ({ id }, { project }) => meta.choosePage(project.id, id),
     '/api/accounts/disconnect': (body, { project }) => meta.disconnect(project.id),
+    '/api/caption': (body, { planning }) => planning.changeCaption(body),
     '/api/folders': (body, { library }) => library.addFolder(body.path),
     '/api/forget': ({ key }, { planning }) => planning.forget(String(key)),
     '/api/groups': (body, { planning }) => planning.changeGroups(body),

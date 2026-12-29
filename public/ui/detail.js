@@ -1,7 +1,8 @@
 // The pop-up for one item, with its dates, posted marks, publishing and slides.
 import { addDays } from '../../core/days.js';
-import { canPublish, carouselWarnings, KEYS, PLATFORMS, plural } from '../../core/platforms.js';
+import { canPublish, CAPTION_MAX, carouselWarnings, KEYS, PLATFORMS, plural } from '../../core/platforms.js';
 import { setDate, toggleSort } from './actions.js';
+import { captionOf, saveCaptions, typeCaption } from './captions.js';
 import { editGroup, moveSlide, takeOut, ungroup } from './carousels.js';
 import { $, fmtFull, h, warnIcon } from './dom.js';
 import { startSlideDrag } from './drag.js';
@@ -10,17 +11,43 @@ import { openPublish } from './publish.js';
 import { find, inAll, isGroup, plainId, projectName, projectOf, today, ui } from './state.js';
 
 export function select(id) {
-  if (id !== ui.selected) ui.slideIndex = 0;
+  const opening = id && !ui.selected;
+  if (opening) ui.queue = [...new Set([...document.querySelectorAll('#main [data-id]')].map((el) => el.dataset.id))];
+  if (id !== ui.selected) { ui.slideIndex = 0; saveCaptions(); }
   ui.selected = id;
   document.querySelectorAll('.card, .tile').forEach((c) => c.classList.toggle('selected', c.dataset.id === id));
   renderDetail();
-  if (id) $('detail').querySelector('[data-key=detail-close]').focus();
+  if (opening) $('detail').querySelector('[data-key=detail-close]').focus();
 }
+
+/** The nearest item before (-1) or after (1) this one that still exists. The order stays the same while you make changes. */
+function beside(step) {
+  let i = ui.queue.indexOf(ui.selected);
+  if (i < 0) return null;
+  do i += step; while (ui.queue[i] && !find(ui.queue[i]));
+  return ui.queue[i] || null;
+}
+export function step(by) {
+  const next = beside(by);
+  if (!next) return;
+  select(next);
+  if (document.activeElement === document.body || document.activeElement?.disabled) $('detail').querySelector('[data-key=detail-close]').focus();
+}
+
+/** Arrow keys go to the next item, except where they already move something: a text, a date or a video. */
+document.addEventListener('keydown', (e) => {
+  const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!by || !ui.selected || document.querySelector('dialog[open], :popover-open') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.matches('input:not([type=checkbox]), textarea, video')) return;
+  e.preventDefault();
+  step(by);
+});
 
 export function closeDetail() {
   const id = ui.selected;
   select(null);
-  document.querySelector(`[data-id="${id}"] .name`)?.focus({ preventScroll: true });
+  const name = document.querySelector(`#main [data-id="${id}"] .name`);
+  name?.closest('[data-id]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); // you may have gone far from where you opened it
+  name?.focus({ preventScroll: true });
 }
 
 /** Redrawing between mouse down and mouse up would remove the button being clicked, so wait for the click. */
@@ -89,6 +116,32 @@ const carouselName = (item) => h('label', { class: 'group-name' }, 'Carousel nam
   onchange: (e) => { const name = e.target.value.trim(); if (name && name !== item.name) editGroup(find(item.id), { name }, `Renamed to ${name}`); },
 }));
 
+const field = (item) => h('textarea', {
+  id: 'item-caption', rows: 5, 'data-key': 'item-caption', placeholder: 'What the post says, with its hashtags', 'aria-describedby': 'caption-state',
+  oninput: (e) => { typeCaption(item.id, e.target.value); captionLength(item.id, e.target.value); },
+  onblur: () => { saveCaptions(); redrawAfterClick(); },
+}, captionOf(item));
+
+function captionPart(item) {
+  return h('div', { class: 'caption' }, h('label', { for: 'item-caption' }, 'Caption for every platform'),
+    h('span', { id: 'caption-state', role: 'status' }), field(item), h('p', { id: 'caption-length', class: 'warning', hidden: true }));
+}
+
+/** Says it when the caption is too long for a platform the item is on. */
+function captionLength(id, text) {
+  const n = text.trim().length;
+  const over = Object.keys(CAPTION_MAX).filter((p) => find(id).sorted[p] && n > CAPTION_MAX[p]);
+  $('caption-length').hidden = !over.length;
+  $('caption-length').replaceChildren(...over.flatMap((p) => [warnIcon(), `${n - CAPTION_MAX[p]} characters too long for ${PLATFORMS[p]}, which takes ${CAPTION_MAX[p]}.`]));
+}
+
+/** Previous and Next, and where you are. */
+function steps() {
+  const move = (label, by) => h('button', { type: 'button', class: 'btn', disabled: !beside(by), title: by < 0 ? 'Left arrow key' : 'Right arrow key', 'data-key': `step-${label}`, onclick: () => step(by) }, label);
+  const at = ui.queue.indexOf(ui.selected);
+  return at < 0 || ui.queue.length < 2 ? [] : [h('span', { class: 'place' }, `${at + 1} of ${ui.queue.length}`), move('Previous', -1), move('Next', 1)];
+}
+
 /** Everything behind the pop-up is out of reach while it's open, except messages and their Undo button. */
 function showPopup(open) {
   $('detail').hidden = $('backdrop').hidden = !open;
@@ -114,22 +167,25 @@ export function renderDetail() {
     media.append(el);
     if (oldMedia) oldMedia.replaceWith(media);
     else popup.replaceChildren(h('div', { class: 'detail-head' }, h('h2', { id: 'detail-title' }, item.name),
-      h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close')), media, h('div', { 'data-part': 'body' }));
+      h('div', { class: 'steps' }, steps()), h('button', { type: 'button', class: 'btn', 'data-key': 'detail-close', onclick: closeDetail }, 'Close')), media, h('div', { 'data-part': 'body' }));
   }
   popup.dataset.item = item.id;
-  popup.style.setProperty('--ratio', isGroup(item) ? Math.max(1, item.ratio || 1) : item.ratio || 1); // slides can have other shapes than the first
   showPopup(true);
   popup.querySelector('h2').textContent = item.name;
   // Redrawing a field while someone types in it would reset what they've typed. Its blur redraws instead.
-  if (same && ['date', 'text'].includes(document.activeElement?.type) && popup.contains(document.activeElement)) return;
+  if (same && ['date', 'text', 'textarea'].includes(document.activeElement?.type) && popup.contains(document.activeElement)) return;
   const parts = [
     isGroup(item) && carouselPart(item),
+    captionPart(item),
     h('ul', { class: 'status' }, KEYS.map((p) => detailRow(item, p))),
     isGroup(item) && carouselName(item),
     h('dl', {}, inAll() && [h('dt', {}, 'Workspace'), h('dd', {}, h('a', { href: `/?project=${projectOf(item.id)}#timeline` }, projectName(projectOf(item.id))))],
       h('dt', {}, 'Created'), h('dd', {}, fmtFull(item.created)), h('dt', {}, 'Folder'), h('dd', {}, item.folder)),
     isGroup(item) && h('button', { type: 'button', class: 'btn', 'data-key': 'ungroup', onclick: () => ungroup(item) }, 'Ungroup carousel'),
   ];
+  const said = same && $('caption-state')?.textContent;
   popup.querySelector('[data-part=body]').replaceChildren(...parts.flat().filter(Boolean));
+  $('caption-state').textContent = said || '';
+  captionLength(item.id, captionOf(item));
   if (focusKey && !popup.contains(document.activeElement)) popup.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
 }

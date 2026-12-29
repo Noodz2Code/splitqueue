@@ -17,7 +17,7 @@ test('opening what was saved: nothing, one plan from version 2, and projects', (
   assert.deepEqual(fresh, { version: 3, projects: [newProject('id1', 'My workspace')], reminder: { time: '09:00', last: null } });
   const parts = { folders: [{ id: 'f', path: '/p' }], items: { '/p/a': { tiktok: { date: null, posted: at } } }, groups: [{ id: 'g' }], removed: { '/p/b': {} }, files: { '/p/a': { size: 1 } } };
   const reminder = { time: null, last: '2026-03-09' };
-  assert.deepEqual(openPlan({ version: 2, ...parts, reminder }, 'id2'), { version: 3, projects: [{ id: 'id2', name: 'My workspace', ...parts }], reminder });
+  assert.deepEqual(openPlan({ version: 2, ...parts, reminder }, 'id2'), { version: 3, projects: [{ id: 'id2', name: 'My workspace', captions: {}, ...parts }], reminder });
   assert.deepEqual(openPlan({ version: 2, folders: [], items: {} }, 'id3').projects, [newProject('id3', 'My workspace')], 'an early version 2');
   assert.equal(openPlan(fresh), fresh);
 });
@@ -54,6 +54,19 @@ test('carousel warnings at each limit', () => {
   assert.deepEqual(carouselWarnings(posted, 'instagram'), []);
 });
 
+test('captions of each platform become one, and no draft is lost', () => {
+  const entry = (caption, posted = null) => ({ date: null, posted, caption });
+  const saved = { version: 3, projects: [{ id: 'p', name: 'P', folders: [], files: {},
+    items: { '/same': { facebook: entry('Hi'), instagram: entry('Hi') }, '/two': { facebook: entry('One'), instagram: entry('Two') }, '/half': { facebook: entry('Out', at), instagram: entry('Draft') }, '/out': { facebook: entry('Out', at) }, '/none': { tiktok: { date: null, posted: null } } },
+    removed: { '/off': { facebook: entry('Old') } }, groups: [{ id: 'g', name: 'G', files: ['/x', '/y'], sorted: { facebook: entry('Set') } }] }] };
+  const [project] = openPlan(saved, 'x').projects;
+  assert.deepEqual(project.captions, { '/same': 'Hi', '/two': 'One\n\nTwo', '/half': 'Draft', '/out': 'Out', '/off': 'Old' });
+  assert.equal(project.groups[0].caption, 'Set');
+  assert.ok(!JSON.stringify([project.items, project.removed, project.groups[0].sorted]).includes('caption'));
+  const once = structuredClone(project);
+  assert.deepEqual(openPlan(saved, 'x').projects[0], once, 'doing it again changes nothing');
+});
+
 test('switching off an empty entry leaves nothing behind', () => {
   const plan = newProject('p', 'P');
   setEntry(plan, { file: '/a' }, 'tiktok', cleanEntry({}, Date.now()));
@@ -63,7 +76,7 @@ test('switching off an empty entry leaves nothing behind', () => {
 
 test('combining items: the first date wins, and posted only counts if it was one post before', () => {
   const item = (date, posted) => ({ kind: 'image', sorted: { tiktok: { date, posted } } });
-  assert.deepEqual(combineSorted([item(null, null), item('2026-03-12', at)]).tiktok, { date: '2026-03-12', posted: null, caption: undefined });
+  assert.deepEqual(combineSorted([item(null, null), item('2026-03-12', at)]).tiktok, { date: '2026-03-12', posted: null });
   assert.equal(combineSorted([item('2026-03-12', at), item('2026-03-12', at)]).tiktok.posted, at);
 });
 

@@ -4,16 +4,17 @@ import { KEYS, PLATFORMS, plural } from '../../core/platforms.js';
 import { toggleSort } from './actions.js';
 import { groupPicked } from './carousels.js';
 import { $, fmtDay, h, warnIcon } from './dom.js';
-import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, warningText } from './parts.js';
+import { about, button, chip, empty, filterBar, flag, iconChip, layoutBar, nameButton, sizeSlider, thumb, toggleFilter, warningText } from './parts.js';
 import { keepPicked, pickBar, pickButton, pickCircle } from './picking.js';
-import { find, go, isGroup, render, ui } from './state.js';
-import { ofType, showAllTypes, typeMenu, typeName } from './types.js';
+import { eitherOf, find, go, isGroup, render, ui } from './state.js';
+import { ofType, showAllTypes, typeBar, typeName } from './types.js';
 
 /** What the platform filter shows, before the file type is looked at. */
 function sortedItems() {
-  if (ui.libraryFilter === 'all') return ui.state.media;
-  if (ui.libraryFilter === 'unsorted') return ui.state.media.filter((m) => !platformsOf(m).length || ui.justSorted.has(m.id));
-  return ui.state.media.filter((m) => m.sorted[ui.libraryFilter]);
+  const chosen = ui.libraryFilter;
+  if (!chosen.size) return ui.state.media;
+  const unsorted = (m) => !platformsOf(m).length || ui.justSorted.has(m.id);
+  return ui.state.media.filter((m) => (chosen.has('unsorted') && unsorted(m)) || platformsOf(m).some((p) => chosen.has(p)));
 }
 
 /** Where a file is, from the added folder down. */
@@ -127,20 +128,22 @@ export function libraryPage() {
     const on = picked.filter((m) => m.sorted[p]).length;
     return chip(p, on === picked.length || (on > 0 && 'mixed'), `Selected items on ${PLATFORMS[p]}`, `bulk-${p}`, () => toggleSort([...ui.picked], p));
   };
-  const toolbar = h('div', { class: 'toolbar' }, filterBar('Show', [
+  const toolbar = h('div', { class: 'toolbar' }, pickButton(), filterBar('Show', [
     ['all', 'All', media.length], ['unsorted', 'Not sorted', count((m) => !platformsOf(m).length)],
     ...KEYS.map((p) => [p, PLATFORMS[p], count((m) => m.sorted[p])]),
-  ], ui.libraryFilter, (key) => { ui.libraryFilter = key; ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }), typeMenu('library', sorted),
-  h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library'), pickButton()));
+  ], (key) => (key === 'all' ? !ui.libraryFilter.size : ui.libraryFilter.has(key)),
+  (key) => { toggleFilter(ui.libraryFilter, key); ui.justSorted.clear(); render(); $('main').querySelector('.scroll').scrollTop = 0; }), typeBar('library', sorted),
+  h('div', { class: 'end' }, sizeSlider('library', fillRows), layoutBar('library')));
   const bar = pickBar('Click items to select them. Shift-click selects everything in between.', [
     h('span', {}, 'Sort to'), h('div', { class: 'chips' }, KEYS.map(bulk)), picked.length > 1 && button(groupLabel, groupPicked, true),
   // File name order, so slide-1, slide-2, slide-10 are numbered the way they read.
   ], [...items].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })).map((m) => m.id));
-  return [toolbar, h('div', { class: 'scroll' }, items.length
+  const platforms = [...ui.libraryFilter].filter((key) => key !== 'unsorted').map((p) => PLATFORMS[p]);
+  return [bar, toolbar, h('div', { class: 'scroll' }, items.length
     ? LOOKS[ui.layout.library](items)
     : type
       ? empty(`No ${type} here`, 'Choose another file type or another filter.', showAllTypes('library'))
-    : ui.libraryFilter === 'unsorted'
+    : !platforms.length
       ? empty('Everything is sorted', 'Drag each item onto a day in the timeline next.', button('Open timeline', () => go('timeline'), true))
-      : empty(`Nothing sorted to ${PLATFORMS[ui.libraryFilter]} yet`, `Switch on ${PLATFORMS[ui.libraryFilter]} for any item to see it here. An item can be on several platforms at once.`)), bar];
+      : empty(`Nothing sorted to ${eitherOf(platforms)} yet`, `Switch on ${eitherOf(platforms)} for any item to see it here. An item can be on several platforms at once.`))];
 }

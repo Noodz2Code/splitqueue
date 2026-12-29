@@ -15,14 +15,15 @@ export const ui = {
   view: null,            // library | timeline
   layout: Object.fromEntries(Object.entries(LAYOUTS).map(([page, options]) => [page, remembered(`${page}-layout`, Object.keys(options), 'pictures')])),
   size: Object.fromEntries(Object.keys(LAYOUTS).map((page) => [page, Number(localStorage.getItem(`${page}-size`)) || 1])), // of pictures, 1 is the usual
-  libraryFilter: 'all',  // all | unsorted | a platform
-  typeFilter: { library: 'all', timeline: 'all' }, // all | image | video | a file ending such as MP4, see types.js
+  libraryFilter: new Set(), // unsorted and platforms. Shows what fits any of them, or everything when it's empty
+  typeFilter: { library: new Set(), timeline: new Set() }, // file endings such as MP4, in the same way, see types.js
   postedFilter: 'all',   // all | todo | posted
   justSorted: new Set(), // stay visible under "Not sorted" until the filter changes, so more platforms can be added
   picking: null,         // while selecting several items: button | circle, whichever started it, see picking.js
   picked: new Set(),     // what's selected: item ids in the library, card keys in the timeline
   moveDate: null,        // the day chosen for moving selected cards
   selected: null,        // id open in the pop-up
+  queue: [],             // the items Previous and Next go through: what the page showed when the pop-up opened
   slideIndex: 0,         // slide shown in the pop-up when a carousel is open
   loginsBefore: null,    // while a login is open in a private window: how many had finished when it started
   drag: null,            // the drag in progress, see drag.js
@@ -35,6 +36,9 @@ export const projectName = (id = ui.project) => (id === ALL ? 'All workspaces' :
 // With all projects together, an item's id is `project:id`. The server wants the two apart.
 export const projectOf = (id) => (id.includes(':') ? id.split(':')[0] : ui.project);
 export const plainId = (id) => id.split(':').pop();
+
+/** "Instagram, TikTok or Facebook" */
+export const eitherOf = (list) => new Intl.ListFormat('en', { type: 'disjunction' }).format(list);
 
 export const today = () => dayKey(new Date());
 export const find = (id) => ui.state.media.find((m) => m.id === id);

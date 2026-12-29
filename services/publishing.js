@@ -2,7 +2,7 @@
 import { isHeic, measure } from '../adapters/media.js';
 import { UserError } from '../core/errors.js';
 import { dayKey } from '../core/days.js';
-import { postedEntry } from '../core/plan.js';
+import { postedEntry, setCaption } from '../core/plan.js';
 import { filesOf, publishCheck } from '../core/publishing.js';
 
 export function createPublishing({ store: { plan, save }, library, mediaCache, meta }) {
@@ -24,6 +24,11 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
     return (plan.items[library.currentPath(item.path)] ||= {}); // the file may have been renamed while it was publishing
   }
 
+  function saveCaption(item, text) {
+    const group = item.slides && plan.groups.find((g) => g.id === item.id);
+    if (group || !item.slides) setCaption(plan, group ? { group } : { file: library.currentPath(item.path) }, text);
+  }
+
   /** The item with any iPhone photos swapped for JPEG copies, which is what gets published. */
   async function publishable(item) {
     if (item.slides) return { ...item, slides: await Promise.all(item.slides.map(publishable)) };
@@ -43,7 +48,7 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
   /** Starts publishing and returns. The progress is in jobs(). */
   async function start({ id, platform, caption }) {
     const item = await library.findItem(String(id));
-    const text = String(caption || '').trim();
+    const text = String(caption ?? item.caption).trim();
     const entry = item.sorted[platform];
     if (!entry) throw new UserError('Sort this item to the platform first.');
     if (entry.posted) throw new UserError('This is already marked posted.');
@@ -55,19 +60,19 @@ export function createPublishing({ store: { plan, save }, library, mediaCache, m
     if (jobs.get(key)?.status === 'working') throw new UserError('This is already being published.');
     const job = { project: plan.id, id: item.id, name: item.name, platform, status: 'working', step: 'Starting' };
     jobs.set(key, job);
-    Object.assign(entriesOf(item)[platform], { caption: text || undefined });
+    saveCaption(item, text);
     save();
-    finish(job, item, meta.publish(plan.id, ready, platform, text, (step) => { job.step = step; }), text);
+    finish(job, item, meta.publish(plan.id, ready, platform, text, (step) => { job.step = step; }));
   }
 
-  async function finish(job, item, publishing, caption) {
+  async function finish(job, item, publishing) {
     try {
       const link = await publishing;
       Object.assign(job, { status: 'done', link });
       const entries = entriesOf(item);
       if (!entries) return; // its carousel was merged into another one while it was publishing
       const now = new Date();
-      entries[job.platform] = postedEntry(entries[job.platform], { caption, link, today: dayKey(now), at: now.toISOString() });
+      entries[job.platform] = postedEntry(entries[job.platform], { link, today: dayKey(now), at: now.toISOString() });
       save();
     } catch (e) {
       if (!(e instanceof UserError)) console.error(e);

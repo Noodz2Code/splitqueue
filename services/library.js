@@ -41,13 +41,13 @@ export function createLibrary({ plan, save }) {
       const slides = group.files.map((f) => media.get(hash(f))).filter(Boolean);
       if (!slides.length) continue; // its folder was removed or is offline; it returns with the files
       carousels.push({
-        id: group.id, kind: 'carousel', name: group.name, sorted: group.sorted, folder: slides[0].folder,
+        id: group.id, kind: 'carousel', name: group.name, sorted: group.sorted, caption: group.caption || '', folder: slides[0].folder,
         created: Math.max(...slides.map((m) => m.created)), slides, missing: group.files.length - slides.length,
       });
     }
     return [...media.values()]
       .filter((m) => !grouped.has(m.path))
-      .map((m) => ({ ...m, sorted: plan.items[m.path] || {} }))
+      .map((m) => ({ ...m, sorted: plan.items[m.path] || {}, caption: plan.captions[m.path] || '' }))
       .concat(carousels)
       .sort((a, b) => b.created - a.created || a.name.localeCompare(b.name));
   }

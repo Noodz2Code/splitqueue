@@ -77,9 +77,6 @@ button { cursor: pointer; }
 .filter button:hover { color: var(--ink); background: var(--ground); }
 .filter button[aria-pressed="true"] { background: var(--done-bg); color: var(--ink); font-weight: 600; }
 .filter button:focus-visible { outline-offset: -2px; }
-.types { min-height: 2.125rem; max-width: 100%; padding: 0.2rem 0.5rem; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
-.types:hover { border-color: var(--ink); }
-.types.on { background: var(--done-bg); border-color: var(--done); font-weight: 600; }
 #project-button { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 16rem; }
 #project-name { overflow: hidden; text-overflow: ellipsis; }
 #project-button svg, .project-tick svg { flex: none; width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -113,6 +110,9 @@ button { cursor: pointer; }
 .tabs a[aria-current] { background: var(--done-bg); color: var(--ink); font-weight: 650; }
 .notice { position: relative; z-index: 10; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; background: var(--error-bg); color: var(--error); font-weight: 550; }
 
+/* Above the pop-up, so it doesn't cover the buttons there. */
+body:has(#detail:not([hidden])) .notice { position: fixed; inset: 0 0 auto; }
+
 .work { flex: 1; min-height: 0; display: flex; }
 main { flex: 1; min-width: 0; display: flex; flex-direction: column; outline: none; }
 .notice.info { background: var(--done-bg); color: var(--ink); }
@@ -123,11 +123,12 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; outline: no
 .toolbar .end { margin-left: auto; }
 .scroll { flex: 1; min-height: 0; overflow: auto; }
 
-/* Selecting several items: a bar under the page, and a circle in the corner of each item. */
+/* Selecting several items: a bar that takes the place of the header, and is just as high, and a circle in the corner of each item. */
 .pick-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; min-height: 3.6rem; padding: 0.6rem 1rem;
-  border-top: 1px solid var(--done); background: var(--done-bg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; min-height: calc(3.525rem + 1px); padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--done); background: var(--done-bg);
 }
+body:has(.pick-bar) .bar { display: none; }
 .pick-bar strong { min-width: 5.5rem; font-size: 1rem; }
 .pick-bar .end { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
 .pick-bar .chip { min-height: 2.125rem; padding-inline: 0.7rem; }
@@ -378,18 +379,29 @@ h1 a { color: inherit; text-decoration: none; }
 .empty h2 { font-size: 1.5rem; margin-bottom: 0.4rem; }
 .empty p { color: var(--ink-2); margin-bottom: 1.1rem; }
 
-/* One item in a pop-up: the picture on the left, everything you can do with it on the right. */
+/* One item in a pop-up: the picture on the left, everything you can do with it on the right.
+   It's one size for every shape of picture, so Next stays under the mouse. */
 #backdrop { position: fixed; inset: 0; z-index: 8; background: oklch(0.15 0.01 180 / 0.55); }
 #detail {
-  position: fixed; inset: 0; z-index: 9; margin: auto; width: min(100vw - 3rem, (100vh - 11.5rem) * max(0.6, var(--ratio)) + 26.5rem); height: calc(100vh - 6.5rem);
+  position: fixed; inset: 0; z-index: 9; margin: auto; width: min(100vw - 3rem, 88rem); height: calc(100vh - 6.5rem);
   display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 23rem; column-gap: 1.25rem; padding: 0 1.25rem 1.25rem;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
 }
 #detail [data-src] { min-height: 0; }
 #detail [data-part=body] { overflow: auto; margin-right: -0.75rem; padding: 0.2rem 0.75rem 0.2rem 0.2rem; }
-#detail [data-src] > * { width: 100%; height: 100%; display: block; background: oklch(0.15 0.01 180); border-radius: 6px; object-fit: contain; }
+#detail [data-src] > * { width: 100%; height: 100%; display: block; background: var(--ground); border-radius: 6px; object-fit: contain; }
 .detail-head { grid-column: 1 / -1; display: flex; gap: 0.75rem; justify-content: space-between; align-items: flex-start; padding: 0.9rem 0; }
-.detail-head h2 { padding-top: 0.25rem; }
+.detail-head h2 { flex: 1; min-width: 0; padding-top: 0.25rem; }
+.steps { display: flex; align-items: center; gap: 0.4rem; }
+.place { margin-right: 0.3rem; color: var(--ink-2); white-space: nowrap; }
+.caption { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; margin-bottom: 1.1rem; }
+.caption label { font-weight: 600; }
+#caption-state { color: var(--ink-2); font-size: 0.8125rem; }
+.caption textarea {
+  grid-column: 1 / -1; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--control); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font: inherit; resize: vertical;
+}
+.caption .warning { grid-column: 1 / -1; margin: 0; }
 #detail dl { margin: 0; }
 #detail dt { color: var(--ink-2); font-size: 0.8125rem; }
 #detail dd { margin: 0 0 0.6rem; overflow-wrap: anywhere; }
@@ -478,7 +490,7 @@ dialog textarea { resize: vertical; margin-bottom: 0; }
 .note { color: var(--ink-2); margin-top: 0.4rem; }
 .path-row { display: flex; gap: 0.5rem; margin: 0.3rem 0 0.8rem; }
 .path-row input { flex: 1; min-width: 0; min-height: 2.125rem; padding: 0.25rem 0.6rem; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); }
-.path-row input::placeholder { color: var(--ink-2); opacity: 1; }
+:is(.path-row input, textarea)::placeholder { color: var(--ink-2); opacity: 1; }
 .error { color: var(--error); font-weight: 550; margin-bottom: 0.8rem; }
 .folder { padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
 .folder:first-child { padding-top: 0; }
@@ -498,10 +510,7 @@ dialog textarea { resize: vertical; margin-bottom: 0; }
 
 /* With room in the header, messages go there so they don't cover the bottom row of the timeline. */
 @media (min-width: 1000px) {
-  .toast { top: 0.45rem; bottom: auto; max-width: 25rem; }
-}
-@media (max-width: 999px) {
-  body:has(.pick-bar) .toast { bottom: 9rem; }
+  body:not(:has(.pick-bar)) .toast { top: 0.45rem; bottom: auto; max-width: 25rem; }
 }
 /* Connected accounts shrink to their icons, so the header stays on one line. */
 @media (max-width: 1240px) {
@@ -528,6 +537,9 @@ dialog textarea { resize: vertical; margin-bottom: 0; }
   .tray-list > .btn { flex: none; align-self: center; }
   #detail { width: 100vw; height: 100vh; display: block; overflow: auto; padding: 0 1rem 1rem; border: 0; border-radius: 0; }
   #detail .detail-head { position: sticky; top: 0; z-index: 1; margin: 0 -1rem; padding: 0.7rem 1rem; background: var(--surface); }
+  .detail-head { flex-wrap: wrap; }
+  .steps { order: 1; width: 100%; }
+  .place { margin-right: auto; }
   #detail [data-src] { height: 45vh; margin-bottom: 1rem; }
   #detail [data-part=body] { overflow: visible; margin: 0; padding: 0; }
 }

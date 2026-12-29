@@ -48,8 +48,8 @@ test('Facebook: a photo, a video and a carousel', async (t) => {
   await sort(app, 'a.jpg', 'facebook');
   let job = await app.publish(app.ids['a.jpg'], 'facebook', ' Hello ');
   assert.deepEqual([job.status, job.link], ['done', 'https://www.facebook.com/100']);
-  const { sorted } = await app.item('a.jpg');
-  assert.deepEqual([sorted.facebook.date, sorted.facebook.caption, sorted.facebook.link], [dayFromNow(0), 'Hello', job.link]);
+  const { sorted, caption } = await app.item('a.jpg');
+  assert.deepEqual([sorted.facebook.date, caption, sorted.facebook.link], [dayFromNow(0), 'Hello', job.link]);
   assert.ok(sorted.facebook.posted);
   assert.deepEqual(app.meta.calls[0].fields, { access_token: 'page20', caption: 'Hello', source: 'a.jpg image/jpeg' });
 
@@ -150,8 +150,8 @@ test('a failed publish leaves the item unposted, and a lost answer warns against
   app.meta.fail = (node) => (node === '20/photos' ? 'drop' : null);
   job = await app.publish(app.ids['a.jpg'], 'facebook', 'Draft');
   assert.match(job.error, /may already be on Facebook\. Check there before trying again/);
-  const { facebook } = (await app.item('a.jpg')).sorted;
-  assert.deepEqual([facebook.posted, facebook.caption], [null, 'Draft']);
+  const { sorted, caption } = await app.item('a.jpg');
+  assert.deepEqual([sorted.facebook.posted, caption], [null, 'Draft']);
 });
 
 test('a file renamed while it publishes still gets its posted mark', async (t) => {

@@ -14,18 +14,22 @@ Needs Node 20 or newer. `ffmpeg` makes the thumbnails and `zenity` opens the fol
 
 1. **Select a workspace** on the start page, or make a new one. Then **Add folder**. The Library shows every video and image in it, including subfolders.
 2. **Sort.** Switch on any number of platforms under each item, or select several items and sort them together.
-3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, captions and posted marks.
+3. **Group a carousel (optional).** Select two or more items in slide order and click **Make carousel**. It's then sorted, dated and marked posted as one item. Click it to reorder slides, take one out, rename it or ungroup it. Ungrouping gives each file the carousel's dates, caption and posted marks.
 4. **Set dates.** In the Timeline, drag an item from "No date yet" onto a day. It goes in the row of every platform it's waiting on. Each platform's card can then be dragged to a different day. Drag a card back to clear its date.
 5. **Catch up on overdue posts.** Anything past its date and not marked posted turns amber and is listed at the top left of the Timeline. Tick **Posted**, or drag it to a new day.
 6. **Publish or tick Posted.** Click an item and use **Publish to Facebook** or **Publish to Instagram** (see [SETUP.md](SETUP.md)). For anything you post yourself, tick **Posted** on its card.
 
-Click any item to preview it, or to set its dates without dragging.
+## Finish items one after another
+
+Click any item to open it. There you can write its caption, choose platforms, set dates and publish. **Next** and **Previous**, or the arrow keys, go through everything the page was showing, in the same order. To work through new files, switch on **Not sorted** first.
+
+There's one caption for every platform, and it saves by itself while you type. You can write it at any time, also before you choose a platform.
 
 ## Select several items
 
-Click **Select** at the top right of the Library or Timeline. A click anywhere on an item now selects it, and another click deselects it. Shift-click selects everything in between. **Done** or Esc goes back to normal. You can also start with the circle that shows when you point at an item.
+Click **Select** at the top left of the Library or Timeline. A click anywhere on an item now selects it, and another click deselects it. Shift-click selects everything in between. **Done** or Esc goes back to normal. You can also start with the circle that shows when you point at an item.
 
-- **In the Library,** the bar at the bottom sorts everything you selected to a platform or makes a carousel. The numbers are the slide order.
+- **In the Library,** the bar at the top sorts everything you selected to a platform or makes a carousel. The numbers are the slide order.
 - **In the Timeline,** each card is one item on one platform. Drag any selected card to move them all, or use the bar to move them to a day, clear their dates or mark them posted. One Undo reverses all of it.
 
 ## Workspaces
@@ -39,9 +43,13 @@ splitqueue opens on **Select workspace**. Each workspace has any number of folde
 - **Two at once:** open a workspace in a new tab to see it beside another.
 - **Deleting a workspace** deletes its plan and login, never your files. The plan is backed up first, see Backups below.
 
-## Show only some file types
+## Show only some items
 
-The menu beside the platform filter shows only images, only videos, or one type such as MP4, JPG or PNG. It lists the types that are in your folders, and works together with the other filter. A carousel shows up if any of its slides is of that type. To select every MP4, choose MP4, then **Select** and **Select all**.
+Two rows of buttons at the top of the Library choose what you see: by platform, and by file type, such as MP4, JPG or PNG. The Timeline has the file types too.
+
+- **Several in one row** show items that fit any of them. MP4 and JPG shows both.
+- **Both rows together** show items that fit both. Not sorted and MP4 shows the MP4 files you still have to sort.
+- **A carousel** shows up if any of its slides is of a chosen type.
 
 ## Ways to show items
 
@@ -73,7 +81,7 @@ To change a limit, edit `LIMITS` in `core/platforms.js` and restart splitqueue.
 - **Your plan**, with every workspace, is saved in `data/splitqueue.json`. Removing a folder keeps its plan, so adding the folder again brings it back.
 - **Renaming or moving a file** keeps its plan, as long as the file ends up in one of that workspace's folders and its content is unchanged. A file that's been edited *and* renamed looks new.
 - **Missing files:** if a planned file can't be found, **Folders** shows how many are missing and lists them.
-- **Switching a platform off** remembers the date, posted mark and caption. Switch it on again to get them back.
+- **Switching a platform off** remembers the date and posted mark. Switch it on again to get them back. The caption stays with the item.
 - **Daily reminder:** at 9:00, or the time you pick on the Timeline, a desktop notification lists what's due today and overdue. The page can be closed, but splitqueue has to be running. If it wasn't at that time, the reminder comes when it next starts that day.
 - **iPhone photos (HEIC)** are previewed and published as JPEG copies, kept in `data/converted`. You can delete that folder at any time.
 - **Backups:** before the first change in any hour, the plan is copied to `data/backups`, and also just before a workspace is deleted. The newest 50 copies are kept, each with all your workspaces. To go back, stop splitqueue, copy one over `data/splitqueue.json` and start it again.
